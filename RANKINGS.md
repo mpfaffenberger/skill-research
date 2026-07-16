@@ -11,10 +11,71 @@ Evaluator: Biscuit (Code Puppy), via agent-browser screenshots at 1440×900 desk
 |---|---|---|---|
 | 1 | frontend-design | **89/100** | Best overall — deliberate, distinctive, premium |
 | 2 | web-artifacts-builder | **88/100** | Excellent component-based execution |
-| 3 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
-| 4 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
-| 5 | ant-design | **77/100** | Enterprise-density system, but reads "software" not "premium" |
-| 6 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
+| 3 | shadcn-ui | **85/100** | Premium Tailwind aesthetic, restrained and considered |
+| 4 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
+| 5 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
+| 6 | material-ui | **79/100** | Material 3 conventions done well, but reads "Google" |
+| 7 | ant-design | **77/100** | Enterprise-density system, but reads "software" not "premium" |
+| 8 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
+
+---
+
+## 3. shadcn-ui (Stratos) — 85/100
+
+Premium Tailwind/Radix aesthetic: white background, zinc neutrals, indigo accent (#4F46E5), Inter only, hairline borders, soft shadows. Asymmetric hero with product mockup, "Most popular" pill + dark border on featured tier + indigo CTA. Soft pill icons, mono numerals, fully rounded pill CTAs.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 9/10 | Featured tier uses 2px black border + shadow-md + elevated translateY(-8px) + "Most popular" pill + indigo CTA. Eye flows hero → mockup → pricing grid with recommended card prominent. |
+| 2 | Typography | 8/10 | Inter only, sensible scale (40-64px H1, 48px tier prices), tabular numerals, tight tracking (-0.025em). Solid but not distinctive — single face limits personality. |
+| 3 | Color & Contrast | 8/10 | White + zinc + indigo. Restrained. Strong WCAG. Avoids overdesigned AI defaults. Single accent used consistently for CTA, badge, eyebrow accent, and "Growth" tier name. |
+| 4 | Spacing & Rhythm | 9/10 | Generous 96px desktop section padding, 24-32px card padding, 16px gap between tier cards. Clean rhythm without excess whitespace. |
+| 5 | Layout & Composition | 8/10 | Asymmetric hero, 3-col pricing, 2-col trust row. Varied border-radii (sm for buttons, lg for cards, full for pills). Solid execution, less bold than #1 or #2. |
+| 6 | IA | 9/10 | Pricing reads instantly with tier name (colored accent), description, price, cadence, features, CTA. Footer sitemap is useful. |
+| 7 | CTA Effectiveness | 8/10 | Solid indigo on recommended tier, dark "Start free" on top nav, outline on others. Both primary and secondary hero CTAs visible. |
+| 8 | Responsiveness | 9/10 | Mobile stacks cleanly. Featured tier reordered to top. Hero adapts with mockup below text. Footer reflows. |
+| 9 | Trust Signals | 8/10 | 6 brand logos, mono stats, mono compliance pills (SOC 2 II / GDPR / ISO 27001 / HIPAA / CCPA), status indicator with green dot. |
+| 10 | Overall Polish | 9/10 | Reads "premium dev-tool B2B SaaS." Soft shadow on mockup, indigo sparkline, refined details. Very close to #2 but slightly less distinctive. |
+
+**Wins:**
+- Soft shadow + 2px border combo on featured tier is subtle but unmistakable
+- Indigo accent reserved exactly where it needs to be (CTA, badge, accent text)
+- Mono numerals throughout (prices, stats, badges) signal "this is software"
+
+**Misses:**
+- Reads similar to web-artifacts-builder (both use Tailwind aesthetic)
+- No signature element beyond a single sparkline — needs a more distinctive hero
+- Indigo accent is good but not novel
+
+---
+
+## 6. material-ui (Helio) — 79/100
+
+Material Design 3 done properly: M3 tonal palette (surface containers), elevation levels, Roboto Flex typography with the full M3 type scale, pill-shaped CTAs, primary border on featured tier + shadow lift. Reads "Google Material" first, "premium B2B" second.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 8/10 | Featured tier marked with 2px primary border + shadow-md + transform translateY(-12px) + "Recommended" badge. Stats strip uses surface-container background signaling elevation. |
+| 2 | Typography | 7/10 | Roboto + Roboto Flex for display. Full M3 type scale implemented (Display 57px → Label Small 11px). Mono used for stats/pills. Reads "Google" more than "your brand." |
+| 3 | Color & Contrast | 8/10 | Material Indigo (#0061A4) primary with proper tonal palette. Surface-container backgrounds create subtle layering. Strong WCAG. Tertiary container used for avatars adds color variety. |
+| 4 | Spacing & Rhythm | 8/10 | 4dp grid honored, 32px card padding, 96px section padding. Clean Material rhythm — slightly more generous than ant-design but appropriate. |
+| 5 | Layout & Composition | 7/10 | Asymmetric hero with mockup, centered logo bar, 3-col pricing, 2-col trust row. Functional Material execution. No signature element to set it apart. |
+| 6 | IA | 9/10 | Pricing reads instantly. Tier name (in primary), description, price, cadence, billed note, CTA, features. Footer sitemap is useful. |
+| 7 | CTA Effectiveness | 8/10 | Solid primary on recommended tier, outlined on others. Pill-shaped CTAs feel distinctly Material. Top nav uses tonal "Start free" — appropriate secondary. |
+| 8 | Responsiveness | 9/10 | Mobile stacks cleanly. Featured tier reorders to top. Hero reflows with mockup below. Stats strip goes to 2x2. |
+| 9 | Trust Signals | 8/10 | 6 brand logos, mono stats strip, mono compliance pills with green status dot. "All systems operational" footer status. Solid but not standout. |
+| 10 | Overall Polish | 7/10 | Polished M3 implementation. Reads "Google Material" first. The system is correct and consistent, but lacks distinctive signature. |
+
+**Wins:**
+- M3 tonal palette is properly implemented — surface-container backgrounds create subtle depth
+- Full M3 type scale is a strong commitment to the system
+- Pill-shaped CTAs signal "Material" unmistakably
+
+**Misses:**
+- Reads "Google" more than "your product" — Material is hard to escape
+- Roboto + Roboto Flex + JetBrains Mono trio is a lot of fonts
+- No signature element beyond proper M3 conventions
+- Tertiary container on avatar + primary container on eyebrow = a bit busy
 
 ---
 
