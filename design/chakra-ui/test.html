@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prysm — AI customer intelligence for B2B SaaS</title>
+<meta name="description" content="Prysm unifies product, CRM, and conversation signals — and surfaces expansion, churn, and pipeline risk before the quarter ends." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* =========================================================
+   TOKENS — Chakra UI palette (blue.500, gray scale, single accent)
+   ========================================================= */
+:root{
+  --bg:           #FFFFFF;
+  --bg-alt:       #F7FAFC;   /* gray.50 */
+  --bg-soft:      #EDF2F7;   /* gray.100 */
+  --fg:           #1A202C;   /* gray.900 */
+  --fg-2:         #2D3748;   /* gray.700 */
+  --fg-muted:     #718096;   /* gray.500 */
+  --fg-sub:       #A0AEC0;   /* gray.400 */
+  --border:       #E2E8F0;   /* gray.200 */
+  --border-2:     #CBD5E0;   /* gray.300 */
+
+  --accent:       #3182CE;   /* blue.500 */
+  --accent-hover: #2C5282;   /* blue.700 */
+  --accent-tint:  #EBF8FF;   /* blue.50 */
+
+  --status:       #38A169;   /* green for status dots only */
+
+  --maxw: 1280px;
+  --pad-mobile:  16px;
+  --pad-tablet:  32px;
+  --pad-desktop: 48px;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+  --r-pill: 9999px;
+
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-rec:  0 4px 12px rgba(0,0,0,0.08);
+  --shadow-modal:0 10px 25px rgba(0,0,0,0.1);
+  --shadow-hover:0 2px 6px rgba(0,0,0,0.08);
+}
+
+/* =========================================================
+   RESET & BASE
+   ========================================================= */
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+html{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+body{
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--fg-2);
+  background: var(--bg);
+  font-feature-settings: "cv11","ss01";
+}
+.tnum{ font-variant-numeric: tabular-nums; }
+a{ color:inherit; text-decoration:none; }
+img{ max-width:100%; display:block; }
+button{ font:inherit; cursor:pointer; }
+h1,h2,h3,h4{ margin:0; color:var(--fg); }
+
+/* =========================================================
+   CONTAINER
+   ========================================================= */
+.container{
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding-left: var(--pad-mobile);
+  padding-right: var(--pad-mobile);
+}
+
+/* =========================================================
+   NAV — sticky, translucent, hairlined
+   ========================================================= */
+.nav-wrap{
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: saturate(180%) blur(8px);
+  -webkit-backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.nav{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.brand{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.brand-mark{
+  width: 22px; height: 22px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  display: grid; place-items: center;
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.nav-links{
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.nav-links a{
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: color .15s;
+}
+.nav-links a:hover{ color: var(--fg); }
+.nav-actions{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.link-quiet{
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: color .15s;
+}
+.link-quiet:hover{ color: var(--fg); }
+
+/* =========================================================
+   BUTTONS — solid / outline / soft-filled
+   ========================================================= */
+.btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  gap: 8px;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s, transform .05s;
+}
+.btn:active{ transform: translateY(0.5px); }
+.btn-primary{
+  background: var(--accent);
+  color: white;
+}
+.btn-primary:hover{ background: var(--accent-hover); }
+.btn-secondary{
+  background: var(--bg-soft);
+  color: var(--fg);
+}
+.btn-secondary:hover{ background: var(--border); }
+.btn-outline{
+  background: white;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.btn-outline:hover{ border-color: var(--border-2); background: var(--bg-alt); }
+.btn-ghost{
+  background: transparent;
+  color: var(--fg);
+}
+.btn-ghost:hover{ background: var(--bg-alt); }
+.btn-lg{
+  height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+/* =========================================================
+   HERO — asymmetric 2-col, eyebrow, headline, sub, CTAs
+   ========================================================= */
+.hero{
+  padding: 96px 0 80px;
+  border-bottom: 1px solid var(--border);
+}
+.hero-grid{
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+.eyebrow{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 24px;
+}
+.eyebrow .dot{
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.hero h1{
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  margin: 0 0 20px;
+  color: var(--fg);
+}
+.hero-sub{
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--fg-2);
+  max-width: 540px;
+  margin: 0 0 32px;
+  font-weight: 400;
+}
+.hero-cta{
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hero-meta{
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+/* Hero visual — product preview */
+.preview{
+  position: relative;
+  border-radius: var(--r-xl);
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+.preview-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+.preview-title{
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.preview-meta{
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.preview-body{ padding: 22px; }
+.preview-kpis{
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.kpi{
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+}
+.kpi-label{
+  font-size: 11px;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.kpi-value{
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-delta{
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 6px;
+}
+.kpi-delta.down{ color: #C53030; }
+.kpi-delta.flat{ color: var(--fg-muted); }
+
+.preview-rows{ border-top: 1px solid var(--border); padding-top: 14px; }
+.preview-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.preview-row + .preview-row{ border-top: 1px solid var(--border); }
+.pr-name{ color: var(--fg); font-weight: 500; }
+.pr-tag{
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.pr-tag.up{   background: #C6F6D5; color: #22543D; }
+.pr-tag.warn{ background: #FEEBC8; color: #744210; }
+.pr-tag.down{ background: #FED7D7; color: #742A2A; }
+.pr-val{
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.preview-spark{
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+}
+.spark-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.spark-row .v{ color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.preview-spark svg{ width:100%; height:40px; display:block; }
+.preview-spark polyline{ fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; }
+.preview-spark .axis{ stroke:var(--border); stroke-width:1; stroke-dasharray:2 3; }
+
+/* =========================================================
+   LOGO BAR — single row, 6 logos, 32px gap
+   ========================================================= */
+.logos{
+  padding: 56px 0;
+  border-bottom: 1px solid var(--border);
+}
+.logos-label{
+  text-align: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-bottom: 28px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.logos-row{
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  gap: 32px;
+}
+.logo{
+  text-align: center;
+  color: var(--fg-2);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  opacity: 0.65;
+}
+.logo.serif{ font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; font-size: 19px; }
+.logo.uppercase{ text-transform: uppercase; letter-spacing: 0.12em; font-size: 13px; font-weight: 700; }
+.logo.thin{ font-weight: 400; letter-spacing: 0.04em; font-size: 16px; }
+.logo.small{ font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; }
+
+/* =========================================================
+   SECTION
+   ========================================================= */
+.section{
+  padding: 96px 0;
+  border-bottom: 1px solid var(--border);
+}
+.section-head{
+  text-align: center;
+  margin-bottom: 64px;
+}
+.section-eyebrow{
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+.section h2{
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  font-weight: 700;
+  margin: 0 0 16px;
+  color: var(--fg);
+}
+.section-head p{
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  margin: 0 auto;
+  max-width: 620px;
+  font-weight: 400;
+}
+
+/* =========================================================
+   PRICING — 3 tiers, recommended elevated
+   ========================================================= */
+.pricing-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.tier{
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow .2s;
+}
+.tier:hover{ box-shadow: var(--shadow-hover); }
+.tier .badge{
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.tier-name{
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+.tier-name.recommended{ color: var(--accent); }
+.tier-desc{
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  min-height: 42px;
+  margin-bottom: 24px;
+}
+.tier-price{
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.tier-price .currency{
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  align-self: flex-start;
+  margin-top: 10px;
+}
+.tier-price .amount{
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tier-price .cadence{
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-left: 4px;
+  font-weight: 500;
+}
+.tier-price .word{
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.005em;
+  line-height: 1;
+  margin-top: 16px;
+}
+.tier-billed{
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin: 12px 0 28px;
+  font-weight: 500;
+}
+.tier-cta{
+  display: flex;
+  width: 100%;
+  margin-bottom: 28px;
+}
+.tier-features{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+}
+.tier-features li{
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--fg-2);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.tier-features li:last-child{ margin-bottom: 0; }
+.tier-features li .check{
+  flex: 0 0 16px;
+  width: 16px; height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+.tier--featured{
+  border: 2px solid var(--accent);
+  background: var(--bg-alt);
+  box-shadow: var(--shadow-rec);
+  transform: translateY(-8px);
+}
+.tier--featured:hover{ box-shadow: var(--shadow-rec); }
+
+/* =========================================================
+   TRUST ROW — testimonial + compliance
+   ========================================================= */
+.trust-row{
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 32px;
+  margin-top: 80px;
+}
+.quote-card{
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: white;
+  box-shadow: var(--shadow-card);
+}
+.quote-card blockquote{
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  color: var(--fg);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.quote-author{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar{
+  width: 36px; height: 36px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.author-info{
+  font-size: 13px;
+  line-height: 1.4;
+}
+.author-info .name{
+  font-weight: 600;
+  color: var(--fg);
+}
+.author-info .role{
+  color: var(--fg-muted);
+}
+
+.compliance{
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+}
+.compliance h4{
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-muted);
+  margin: 0 0 16px;
+}
+.compliance-row{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.comp-pill{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.comp-pill::before{
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--status);
+  border-radius: 50%;
+}
+
+/* =========================================================
+   STATS STRIP
+   ========================================================= */
+.stats-strip{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  padding: 32px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+.stat{
+  text-align: center;
+  padding: 8px 16px;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child{ border-right: none; }
+.stat-num{
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.stat-lbl{
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+/* =========================================================
+   FOOTER — multi-column sitemap
+   ========================================================= */
+.footer{
+  padding: 64px 0 48px;
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border);
+}
+.footer-grid{
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 48px;
+}
+.footer-brand p{
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin: 16px 0 0;
+  max-width: 280px;
+  line-height: 1.5;
+}
+.footer-col h5{
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0 0 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.footer-col a{
+  display: block;
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  transition: color .15s;
+}
+.footer-col a:hover{ color: var(--fg); }
+.footer-bot{
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.footer-bot .status{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.footer-bot .status::before{
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--status);
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (min-width: 600px){
+  .container{ padding-left: var(--pad-tablet); padding-right: var(--pad-tablet); }
+}
+@media (min-width: 980px){
+  .container{ padding-left: var(--pad-desktop); padding-right: var(--pad-desktop); }
+}
+@media (max-width: 980px){
+  .nav-links{ display:none; }
+  .hero{ padding: 64px 0 56px; }
+  .hero-grid{ grid-template-columns: 1fr; gap: 56px; }
+  .logos-row{ grid-template-columns: repeat(3, 1fr); gap: 32px 24px; }
+  .stats-strip{ grid-template-columns: repeat(2, 1fr); }
+  .stat{ border-right: none; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+  .stat:nth-child(1), .stat:nth-child(2){ padding-bottom: 24px; }
+  .stat:nth-child(3), .stat:nth-child(4){ border-bottom: none; padding-top: 24px; }
+  .pricing-grid{ grid-template-columns: 1fr; gap: 24px; }
+  .tier--featured{ transform: none; order: -1; }
+  .trust-row{ grid-template-columns: 1fr; gap: 24px; }
+  .footer-grid{ grid-template-columns: 1fr 1fr; gap: 32px; }
+  .footer-brand{ grid-column: 1 / -1; }
+}
+@media (max-width: 600px){
+  .section{ padding: 64px 0; }
+  .hero{ padding: 56px 0 40px; }
+  .stats-strip{ padding: 24px 16px; }
+  .footer-bot{ flex-direction: column; gap: 16px; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     NAV
+     ========================================================= -->
+<div class="nav-wrap">
+  <div class="container nav">
+    <a href="#" class="brand">
+      <span class="brand-mark">P</span>
+      Prysm
+    </a>
+    <nav class="nav-links">
+      <a href="#">Product</a>
+      <a href="#">Solutions</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#">Customers</a>
+      <a href="#">Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="#" class="link-quiet">Sign in</a>
+      <a href="#" class="btn btn-primary">Start free</a>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     HERO
+     ========================================================= -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> New · Pipeline accuracy up 18%</div>
+      <h1>See which customers are about to churn.</h1>
+      <p class="hero-sub">Prysm unifies product, CRM, and conversation signals — then surfaces expansion, churn, and pipeline risk before the quarter ends.</p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-primary btn-lg">Start free trial</a>
+        <a href="#" class="btn btn-outline btn-lg">Watch 5-min demo</a>
+      </div>
+      <p class="hero-meta">14-day free trial · No credit card · SOC 2 II audited</p>
+    </div>
+    <div>
+      <div class="preview">
+        <div class="preview-head">
+          <div class="preview-title">Pipeline health</div>
+          <div class="preview-meta">Q4 · Updated 2m ago</div>
+        </div>
+        <div class="preview-body">
+          <div class="preview-kpis">
+            <div class="kpi">
+              <div class="kpi-label">Active accounts</div>
+              <div class="kpi-value tnum">1,247</div>
+              <div class="kpi-delta">↑ 8.4%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Expansion</div>
+              <div class="kpi-value tnum">$428K</div>
+              <div class="kpi-delta">↑ 12.1%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Risk score</div>
+              <div class="kpi-value tnum">14</div>
+              <div class="kpi-delta down">↓ 6.2%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Net retention</div>
+              <div class="kpi-value tnum">118%</div>
+              <div class="kpi-delta flat">— 0%</div>
+            </div>
+          </div>
+          <div class="preview-rows">
+            <div class="preview-row">
+              <div class="pr-name"><span class="pr-tag up">Expansion</span>Acme Industries</div>
+              <div class="pr-val tnum">$84,200</div>
+            </div>
+            <div class="preview-row">
+              <div class="pr-name"><span class="pr-tag warn">Stalled</span>Norvell Capital</div>
+              <div class="pr-val tnum">$128,000</div>
+            </div>
+            <div class="preview-row">
+              <div class="pr-name"><span class="pr-tag down">At risk</span>Helix Health</div>
+              <div class="pr-val tnum">$42,800</div>
+            </div>
+            <div class="preview-row">
+              <div class="pr-name">Vertex Labs</div>
+              <div class="pr-val tnum">$58,400</div>
+            </div>
+          </div>
+          <div class="preview-spark">
+            <div class="spark-row">
+              <span>Forecast accuracy · 90d</span>
+              <span class="v">94% target</span>
+            </div>
+            <svg viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+              <line class="axis" x1="0" y1="28" x2="300" y2="28"/>
+              <polyline points="0,30 30,28 60,24 90,26 120,20 150,22 180,14 210,16 240,8 270,6 300,4"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     LOGO BAR
+     ========================================================= -->
+<section class="logos">
+  <div class="container">
+    <div class="logos-label">Trusted by revenue teams at 2,400+ companies</div>
+    <div class="logos-row">
+      <div class="logo">Linewise</div>
+      <div class="logo serif">Strata</div>
+      <div class="logo">Northwind</div>
+      <div class="logo uppercase">Parallax</div>
+      <div class="logo thin">Anchor Co.</div>
+      <div class="logo small">Mercury &amp; Co.</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     PRICING + TRUST ROW
+     ========================================================= -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Pricing</div>
+      <h2>Predictable pricing. No surprises.</h2>
+      <p>Start free. Upgrade when you're ready. Annual contracts available for teams over 25 seats.</p>
+    </div>
+
+    <div class="pricing-grid">
+
+      <!-- Starter -->
+      <div class="tier">
+        <div class="tier-name">Starter</div>
+        <div class="tier-desc">For founders validating a sales motion with a small team.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount tnum">0</span>
+          <span class="cadence">/month</span>
+        </div>
+        <div class="tier-billed">Free forever · Up to 3 seats</div>
+        <a href="#" class="btn btn-secondary tier-cta">Start free</a>
+        <ul class="tier-features">
+          <li><span class="check"></span>Up to 3 seats included</li>
+          <li><span class="check"></span>250 tracked deals</li>
+          <li><span class="check"></span>Pipeline forecasting</li>
+          <li><span class="check"></span>Email + chat support</li>
+          <li><span class="check"></span>Salesforce + HubSpot sync</li>
+        </ul>
+      </div>
+
+      <!-- Growth (Recommended) -->
+      <div class="tier tier--featured">
+        <span class="badge">Most popular</span>
+        <div class="tier-name recommended">Growth</div>
+        <div class="tier-desc">For revenue teams running a real pipeline and need to know what's slipping.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount tnum">49</span>
+          <span class="cadence">/seat/mo</span>
+        </div>
+        <div class="tier-billed">Billed annually · $588 per seat / year</div>
+        <a href="#" class="btn btn-primary tier-cta">Start free trial</a>
+        <ul class="tier-features">
+          <li><span class="check"></span>Unlimited seats</li>
+          <li><span class="check"></span>Unlimited tracked deals</li>
+          <li><span class="check"></span>AI risk scoring</li>
+          <li><span class="check"></span>Slack + Teams notifications</li>
+          <li><span class="check"></span>Custom dashboards</li>
+          <li><span class="check"></span>Priority support · &lt;4h response</li>
+          <li><span class="check"></span>Audit log + compliance reports</li>
+        </ul>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="tier">
+        <div class="tier-name">Enterprise</div>
+        <div class="tier-desc">For multi-team orgs that need SSO, custom roles, and a real SLA.</div>
+        <div class="tier-price">
+          <span class="word">Custom</span>
+        </div>
+        <div class="tier-billed">Volume pricing · Annual contracts</div>
+        <a href="#" class="btn btn-secondary tier-cta">Talk to sales</a>
+        <ul class="tier-features">
+          <li><span class="check"></span>Everything in Growth</li>
+          <li><span class="check"></span>SSO + SCIM provisioning</li>
+          <li><span class="check"></span>Custom roles + permissions</li>
+          <li><span class="check"></span>Dedicated CSM</li>
+          <li><span class="check"></span>99.99% uptime SLA</li>
+          <li><span class="check"></span>On-prem data residency</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- Trust Row -->
+    <div class="trust-row">
+      <div class="quote-card">
+        <blockquote>"Prysm cut our weekly forecast meeting from 90 minutes to 12. We see risk 3 weeks earlier than before."</blockquote>
+        <div class="quote-author">
+          <div class="avatar">MR</div>
+          <div class="author-info">
+            <div class="name">Maya Rios</div>
+            <div class="role">VP Revenue · Linewise</div>
+          </div>
+        </div>
+      </div>
+      <div class="compliance">
+        <h4>Compliance &amp; security</h4>
+        <div class="compliance-row">
+          <span class="comp-pill">SOC 2 Type II</span>
+          <span class="comp-pill">GDPR</span>
+          <span class="comp-pill">ISO 27001</span>
+          <span class="comp-pill">HIPAA</span>
+          <span class="comp-pill">CCPA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     STATS STRIP
+     ========================================================= -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="stats-strip">
+      <div class="stat">
+        <div class="stat-num tnum">94%</div>
+        <div class="stat-lbl">Forecast accuracy</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tnum">6.2h</div>
+        <div class="stat-lbl">Saved per rep / week</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tnum">2,400</div>
+        <div class="stat-lbl">Revenue teams</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tnum">99.99%</div>
+        <div class="stat-lbl">Uptime SLA</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     FOOTER
+     ========================================================= -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark">P</span>
+          Prysm
+        </div>
+        <p>AI customer intelligence for B2B SaaS. Built in San Francisco and Berlin.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <a href="#">Pipeline</a>
+        <a href="#">Forecasting</a>
+        <a href="#">Risk scoring</a>
+        <a href="#">Integrations</a>
+      </div>
+      <div class="footer-col">
+        <h5>Solutions</h5>
+        <a href="#">For sales</a>
+        <a href="#">For CS</a>
+        <a href="#">For RevOps</a>
+        <a href="#">Enterprise</a>
+      </div>
+      <div class="footer-col">
+        <h5>Resources</h5>
+        <a href="#">Docs</a>
+        <a href="#">Changelog</a>
+        <a href="#">Blog</a>
+        <a href="#">Status</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About</a>
+        <a href="#">Customers</a>
+        <a href="#">Careers</a>
+        <a href="#">Press</a>
+      </div>
+    </div>
+    <div class="footer-bot">
+      <div>© 2024 Prysm, Inc. All rights reserved.</div>
+      <div class="status">All systems operational</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

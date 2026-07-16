@@ -11,18 +11,105 @@ Evaluator: Biscuit (Code Puppy), via agent-browser screenshots at 1440×900 desk
 |---|---|---|---|
 | 1 | frontend-design | **89/100** | Best overall — deliberate, distinctive, premium |
 | 2 | web-artifacts-builder | **88/100** | Excellent component-based execution |
-| 3 | shadcn-ui | **85/100** | Premium Tailwind aesthetic, restrained and considered |
-| 4 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
-| 5 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
-| 6 | material-ui | **79/100** | Material 3 conventions done well, but reads "Google" |
-| 7 | ant-design | **77/100** | Enterprise-density system, but reads "software" not "premium" |
-| 8 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
+| 3 | untitled-ui | **86/100** | Premium React UI aesthetic, indigo accent, social-proof polish |
+| 4 | shadcn-ui | **85/100** | Premium Tailwind aesthetic, restrained and considered |
+| 5 | chakra-ui | **84/100** | Solid Chakra UI conventions, but reads "typical React" |
+| 6 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
+| 7 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
+| 8 | material-ui | **79/100** | Material 3 conventions done well, but reads "Google" |
+| 9 | ant-design | **77/100** | Enterprise-density system, but reads "software" not "premium" |
+| 10 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
 
 ---
 
-## 3. shadcn-ui (Stratos) — 85/100
+## 3. untitled-ui (Helix) — 86/100
+
+Premium React UI aesthetic: white + gray-* neutrals + indigo-600 (#4F46E5) accent, Inter only, hairline borders, soft shadows. Asymmetric hero with Live inbox mockup, avatar social proof (4 avatars) + "2,400+ support teams ship faster" narrative, indigo CTA on featured tier. Adds "BY THE NUMBERS" headline above stats strip for editorial polish.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 9/10 | Recommended tier marked with 2px indigo-600 border + shadow lift + "Most popular" pill + solid indigo CTA. Avatar social proof in hero (4 avatars) + "2,400+ support teams ship faster with Helix" copy adds real credibility before scroll. |
+| 2 | Typography | 7/10 | Inter only (no mono), sensible scale (40-60px H1, 48px tier prices), tabular numerals. Lacks the mono numerals that signal "this is software." |
+| 3 | Color & Contrast | 9/10 | Indigo-600 (#4F46E5) + gray-* (gray-900 #111827 / gray-700 #374151 / gray-500 #6B7280) + white. Strong WCAG. The gray-* palette vs zinc-* feels slightly more sophisticated. |
+| 4 | Spacing & Rhythm | 9/10 | Generous 96px desktop section padding, 32px card padding, 16px gap between tier cards. Same restraint as shadcn-ui but slightly more deliberate in places. |
+| 5 | Layout & Composition | 9/10 | Asymmetric hero with Live inbox mockup (tabs structure), avatar social proof, varied border-radii (6px buttons, 8px cards, 12px mockup, full pills). |
+| 6 | IA | 9/10 | "BY THE NUMBERS" + "The numbers your CFO will love" headline above stats strip adds editorial polish. Pricing reads instantly. Footer sitemap is useful. |
+| 7 | CTA Effectiveness | 8/10 | Solid indigo on recommended tier, outline on others. "Watch 2-min demo →" with arrow CTA pattern is a subtle but distinctive detail. |
+| 8 | Responsiveness | 8/10 | Mobile stacks cleanly. Featured tier reordered to top. Hero adapts with mockup below text. |
+| 9 | Trust Signals | 9/10 | Avatar stack + "2,400+ support teams" social proof in hero (most polished of all skills). 6 brand logos, testimonial with avatar, mono compliance pills, status indicator. |
+| 10 | Overall Polish | 9/10 | Reads "premium B2B SaaS." Avatar social proof + "BY THE NUMBERS" editorial headline + arrow CTA pattern create polish others lack. |
+
+**Wins:**
+- Avatar social proof in hero (4 avatars) reads "real product, real teams" — more sophisticated than microcopy alone
+- "BY THE NUMBERS" + "The numbers your CFO will love" headline adds editorial polish to stats strip
+- "Watch 2-min demo →" with arrow CTA is a subtle but distinctive pattern
+- 6 logo trust bar with monochrome treatment is well-executed
+- indigo-600 + gray-* combination reads slightly more "premium" than shadcn-ui's indigo + zinc
+
+**Misses:**
+- No mono numerals (only Inter everywhere) — alignment is good but lacks the "this is software" signal
+- Avatar stack adds visual interest but slightly clutters the hero on mobile
+- Reads similar to shadcn-ui (both use indigo-600) — needs more distinctive signature
+
+---
+
+## 5. chakra-ui (Prysm) — 84/100
+
+Chakra UI conventions done well: blue.500 (#3182CE) primary + gray scale (gray.900 #1A202C) + Inter typography. Asymmetric hero with Pipeline health dashboard mockup (KPI grid + account list + forecast sparkline). Reads "premium B2B SaaS" but lacks the polish details that separate it from similar systems.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 9/10 | Recommended tier marked with 2px blue.500 border + shadow lift + "Most popular" pill + solid blue CTA. Pipeline health mockup with KPIs + account list is dense and product-y. |
+| 2 | Typography | 7/10 | Inter only, sensible scale (40-64px H1, 48px tier prices), tabular numerals. No display face — single Inter face limits personality. |
+| 3 | Color & Contrast | 8/10 | blue.500 (#3182CE) + gray-* (gray.900 #1A202C / gray.700 #2D3748 / gray.500 #718096) + white. Strong WCAG. The blue.500 is slightly more vibrant than Untitled UI's indigo-600. |
+| 4 | Spacing & Rhythm | 9/10 | Generous 96px desktop section padding, 32px card padding, 16px gap between tier cards. Clean rhythm without excess whitespace. |
+| 5 | Layout & Composition | 9/10 | Asymmetric hero with Pipeline health mockup (KPIs + accounts + sparkline), varied border-radii (6px buttons, 8px cards, 12px mockup). |
+| 6 | IA | 8/10 | Pricing reads instantly. Tier name (in primary), description, price, cadence, features, CTA. Footer sitemap is useful. |
+| 7 | CTA Effectiveness | 8/10 | Solid blue on recommended tier, outline on others. Both primary and secondary hero CTAs visible. |
+| 8 | Responsiveness | 8/10 | Mobile stacks cleanly. Featured tier reordered to top. Hero adapts with mockup below text. |
+| 9 | Trust Signals | 8/10 | 6 brand logos (Linewise, Strata, Northwind, PARALLAX, Anchor Co., Mercury & Co.), testimonial, compliance pills (SOC 2 II / GDPR / ISO 27001 / HIPAA / CCPA), status indicator. |
+| 10 | Overall Polish | 8/10 | Reads "premium B2B SaaS" but lacks the avatar social proof and "BY THE NUMBERS" editorial headline that Untitled UI has. |
+
+**Wins:**
+- blue.500 (#3182CE) is slightly more vibrant than indigo-600 — feels more "tech forward"
+- Pipeline health dashboard mockup with KPIs + accounts is dense and product-y
+- 6 brand logos with monochrome treatment (Anchor Co., Mercury & Co. add variety)
+- "Watch 5-min demo" without arrow is more understated
+
+**Misses:**
+- No mono numerals (only Inter everywhere)
+- No avatar social proof in hero (just trust microcopy)
+- No "BY THE NUMBERS" or editorial headline above stats
+- Reads similar to Untitled UI (both use a similar blue/gray system)
+
+---
+
+## 6. theme-factory (Pulse.ai) — 84/100
 
 Premium Tailwind/Radix aesthetic: white background, zinc neutrals, indigo accent (#4F46E5), Inter only, hairline borders, soft shadows. Asymmetric hero with product mockup, "Most popular" pill + dark border on featured tier + indigo CTA. Soft pill icons, mono numerals, fully rounded pill CTAs.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 9/10 | Featured tier uses 2px black border + shadow-md + elevated translateY(-8px) + "Most popular" pill + indigo CTA. Eye flows hero → mockup → pricing grid with recommended card prominent. |
+| 2 | Typography | 8/10 | Inter only, sensible scale (40-64px H1, 48px tier prices), tabular numerals, tight tracking (-0.025em). Solid but not distinctive — single face limits personality. |
+| 3 | Color & Contrast | 8/10 | White + zinc + indigo. Restrained. Strong WCAG. Avoids overdesigned AI defaults. Single accent used consistently for CTA, badge, eyebrow accent, and "Growth" tier name. |
+| 4 | Spacing & Rhythm | 9/10 | Generous 96px desktop section padding, 24-32px card padding, 16px gap between tier cards. Clean rhythm without excess whitespace. |
+| 5 | Layout & Composition | 8/10 | Asymmetric hero, 3-col pricing, 2-col trust row. Varied border-radii (sm for buttons, lg for cards, full for pills). Solid execution, less bold than #1 or #2. |
+| 6 | IA | 9/10 | Pricing reads instantly with tier name (colored accent), description, price, cadence, features, CTA. Footer sitemap is useful. |
+| 7 | CTA Effectiveness | 8/10 | Solid indigo on recommended tier, dark "Start free" on top nav, outline on others. Both primary and secondary hero CTAs visible. |
+| 8 | Responsiveness | 9/10 | Mobile stacks cleanly. Featured tier reordered to top. Hero adapts with mockup below text. Footer reflows. |
+| 9 | Trust Signals | 8/10 | 6 brand logos, mono stats, mono compliance pills (SOC 2 II / GDPR / ISO 27001 / HIPAA / CCPA), status indicator with green dot. |
+| 10 | Overall Polish | 9/10 | Reads "premium dev-tool B2B SaaS." Soft shadow on mockup, indigo sparkline, refined details. Very close to #2 but slightly less distinctive. |
+
+**Wins:**
+- Soft shadow + 2px border combo on featured tier is subtle but unmistakable
+- Indigo accent reserved exactly where it needs to be (CTA, badge, accent text)
+- Mono numerals throughout (prices, stats, badges) signal "this is software"
+
+**Misses:**
+- Reads similar to web-artifacts-builder (both use Tailwind aesthetic)
+- No signature element beyond a single sparkline — needs a more distinctive hero
+- Indigo accent is good but not novel
 
 | # | Attribute | Score | Notes |
 |---|---|---|---|
