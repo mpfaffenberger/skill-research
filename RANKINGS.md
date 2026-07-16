@@ -12,7 +12,8 @@ Evaluator: Biscuit (Code Puppy), via agent-browser screenshots at 1440×900 desk
 | 1 | frontend-design | **89/100** | Best overall — deliberate, distinctive, premium |
 | 2 | web-artifacts-builder | **88/100** | Excellent component-based execution |
 | 3 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
-| 4 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
+| 4 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
+| 5 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
 
 ---
 
@@ -101,7 +102,40 @@ Theme-driven approach using "Tech Innovation." Deep cosmic navy (#060818) backdr
 
 ---
 
-## 4. brand-guidelines (Pulse) — 76/100
+## 4. geist-design (Prysm) — 80/100
+
+Vercel/Geist design system approach: Geist Sans + Geist Mono, neutral monochromatic palette with Vercel blue (#0070F3) as functional accent only, 8px grid, dense information architecture, dark Enterprise tier as visual distinction. Reads "premium dev-focused B2B SaaS" — Linear/Cursor/Vercel aesthetic.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 8/10 | Pro tier has explicit "Recommended" eyebrow + blue border + solid CTA. Eye flows: hero → code preview (live metrics) → pricing grid with dark Enterprise tier. |
+| 2 | Typography | 9/10 | **Geist Sans** + **Geist Mono**. Three voices: display (sans), body (sans), mono (prices, stats, IDs). Mono numerals throughout ($0/$49, 38/12B/99.99%/<90s, pry env pull). |
+| 3 | Color & Contrast | 8/10 | Ink (#0A0A0A) + Paper (#FAFAFA) + zinc scale + single Vercel blue (#0070F3) accent. Blue appears only on CTAs, Pro border, and Recommended eyebrow. Strong WCAG. |
+| 4 | Spacing & Rhythm | 8/10 | Compact 8px grid throughout. Logo bar wraps 6→2 cleanly. Pricing cards stack with proper rhythm. Hero preview feels dense without being cluttered. |
+| 5 | Layout & Composition | 8/10 | Asymmetric hero (text + code preview), 3-col pricing grid, dark Enterprise tier as visual distinction, full-width stats grid, dense feature comparison table. |
+| 6 | IA | 8/10 | Pricing reads instantly: eyebrow → tier name → description → price + cadence (mono) → CTA → features list. Footer sitemap is dense and useful. |
+| 7 | CTA Effectiveness | 7/10 | Only the Pro tier has a solid blue CTA — others are outline/ghost. CTAs are visible and consistent ("Start free →", "Talk to sales →") but less aggressive on non-recommended tiers. |
+| 8 | Responsiveness | 8/10 | Mobile stacks cleanly. Grid becomes single column. Hero adapts with code preview below text. Footer reflows to 2-col then 1-col. |
+| 9 | Trust Signals | 8/10 | 6 brand logos in hero (Vercel, Cursor, Linear, Raycast, Cal.com, Resend), 4 stats grid (mono numerals), mono badges in footer (SOC 2 II, GDPR, ISO 27001, HIPAA-ready), status indicator with mono labels. |
+| 10 | Overall Polish | 8/10 | Signature element is the live code preview showing build/regions/p99/requests in mono — encodes product story. Reads "premium dev-focused B2B SaaS" not "AI-generated template." |
+
+**Wins:**
+- Three-way type split (display/body/mono) does real work — numerals and IDs feel different from prose
+- Code preview with live metrics is a strong signature element that encodes the product
+- Dark Enterprise tier creates real visual distinction without violating palette constraints
+- Mono trust badges (SOC 2 II, ISO 27001) feel more "dev tool" than "marketing site"
+- Direct technical copy (no fluff words) reinforces the dev-focused positioning
+
+**Misses:**
+- CTA hierarchy could push harder — only Pro has solid blue, others are outline/ghost
+- Trust logos are text-based (Vercel, Cursor) rather than actual brand marks
+- No testimonial/quote from a real customer — only stats
+- Hero lacks the visual boldness of #1 (no large product mockup, no chart with character)
+- "Recommended" eyebrow is small and could be more prominent
+
+---
+
+## 5. brand-guidelines (Pulse) — 76/100
 
 Strict adherence to Anthropic's brand identity: cream (#faf9f5) background, orange (#d97757) accent, Poppins + Lora typography. The skill is constrained by its mission (apply a specific brand identity), so it can't take aesthetic risks. Reads more "Anthropic corporate" than "modern B2B SaaS."
 
