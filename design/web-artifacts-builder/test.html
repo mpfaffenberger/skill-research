@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Helix — Predictive Revenue Intelligence for B2B SaaS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            ink: {
+              50:  '#fafafa',
+              100: '#f4f4f5',
+              200: '#e4e4e7',
+              300: '#d4d4d8',
+              400: '#a1a1aa',
+              500: '#71717a',
+              600: '#52525b',
+              700: '#3f3f46',
+              800: '#27272a',
+              900: '#18181b',
+              950: '#09090b',
+            },
+            accent: {
+              50:  '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            },
+          },
+          boxShadow: {
+            'card':       '0 1px 2px rgba(9,9,11,.04), 0 1px 1px rgba(9,9,11,.04)',
+            'card-hover': '0 12px 32px -8px rgba(9,9,11,.10), 0 4px 12px -4px rgba(9,9,11,.06)',
+            'lift':       '0 24px 56px -16px rgba(249,115,22,.18), 0 8px 24px -8px rgba(9,9,11,.10)',
+            'inner-soft': 'inset 0 1px 0 rgba(255,255,255,.6)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html { font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { font-feature-settings: 'cv11', 'ss01', 'ss03'; letter-spacing: -0.011em; }
+    .font-display { letter-spacing: -0.035em; }
+    .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(9,9,11,.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(9,9,11,.04) 1px, transparent 1px);
+      background-size: 56px 56px;
+    }
+    .grad-fade {
+      background-image: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(249,115,22,.10) 0%, rgba(255,255,255,0) 60%);
+    }
+    .tier-popular {
+      position: relative;
+    }
+    .tier-popular::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(180deg, #f97316 0%, rgba(249,115,22,.25) 60%, transparent 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+              mask-composite: exclude;
+      pointer-events: none;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .55; transform: scale(.85); }
+    }
+    .live-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-ink-50 text-ink-900 antialiased">
+
+  <!-- ============ TOP NAV ============ -->
+  <header class="sticky top-0 z-40 bg-ink-50/80 backdrop-blur-md border-b border-ink-200/70">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <span class="grid place-items-center w-8 h-8 rounded-md bg-ink-900 text-white">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4 L10 20 L14 4 M14 4 L20 20"/></svg>
+        </span>
+        <span class="font-display font-semibold text-[17px] tracking-tight">Helix</span>
+        <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider text-ink-400 border-l border-ink-200 pl-2.5 ml-0.5">RevOps&nbsp;OS</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-1 text-sm text-ink-600">
+        <a href="#" class="px-3 py-2 rounded-md hover:text-ink-900 hover:bg-ink-100 transition">Product</a>
+        <a href="#pricing" class="px-3 py-2 rounded-md hover:text-ink-900 hover:bg-ink-100 transition">Pricing</a>
+        <a href="#customers" class="px-3 py-2 rounded-md hover:text-ink-900 hover:bg-ink-100 transition">Customers</a>
+        <a href="#" class="px-3 py-2 rounded-md hover:text-ink-900 hover:bg-ink-100 transition">Changelog</a>
+        <a href="#" class="px-3 py-2 rounded-md hover:text-ink-900 hover:bg-ink-100 transition">Docs</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <a href="#" class="hidden sm:inline-flex items-center px-3 py-1.5 text-sm font-medium text-ink-700 hover:text-ink-900 transition">Sign in</a>
+        <a href="#pricing" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md bg-ink-900 text-white hover:bg-ink-800 transition shadow-card">
+          Start free
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ HERO (asymmetric, not centered) ============ -->
+  <section class="relative overflow-hidden">
+    <div class="absolute inset-0 grid-bg opacity-70"></div>
+    <div class="absolute inset-0 grad-fade"></div>
+
+    <div class="relative mx-auto max-w-7xl px-6 lg:px-8 pt-14 pb-20 lg:pt-20 lg:pb-28">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- LEFT: copy (not centered) -->
+        <div class="lg:col-span-6 xl:col-span-6">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 mb-6 rounded-full border border-ink-200 bg-white/70 backdrop-blur text-xs font-medium text-ink-700">
+            <span class="relative flex w-1.5 h-1.5">
+              <span class="absolute inset-0 rounded-full bg-emerald-500 live-dot"></span>
+              <span class="relative inline-flex w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            </span>
+            New&nbsp;&middot;&nbsp;Q3 model release &mdash; <span class="font-mono text-ink-500">v4.2</span>
+          </div>
+
+          <h1 class="font-display text-[44px] sm:text-[56px] lg:text-[64px] leading-[1.02] font-semibold text-ink-900">
+            Predict revenue.<br/>
+            <span class="text-ink-500">Unify customer data.</span><br/>
+            <span class="relative inline-block">
+              <span class="relative z-10">Automate</span>
+              <svg class="absolute -bottom-2 left-0 w-full text-accent-500" viewBox="0 0 200 12" preserveAspectRatio="none" fill="none"><path d="M2 8 Q 50 2, 100 6 T 198 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span class="text-accent-600 italic font-display"> the rest.</span>
+            </span>
+          </h1>
+
+          <p class="mt-6 max-w-xl text-[17px] leading-[1.6] text-ink-600">
+            Helix is the predictive revenue platform for B2B SaaS. Unify CRM, billing, and product usage,
+            then let our ML models forecast pipeline, flag churn, and close your books &mdash; automatically.
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#pricing" class="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-md bg-accent-500 text-white hover:bg-accent-600 transition shadow-lift">
+              Start 14-day trial
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a href="#" class="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md bg-white border border-ink-200 text-ink-900 hover:bg-ink-100 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+              Watch 2-min demo
+            </a>
+          </div>
+
+          <div class="mt-6 flex items-center gap-4 text-xs text-ink-500">
+            <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-ink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> No credit card</span>
+            <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-ink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> SOC 2 Type II</span>
+            <span class="hidden sm:inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-ink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 5-min setup</span>
+          </div>
+        </div>
+
+        <!-- RIGHT: product mockup -->
+        <div class="lg:col-span-6 xl:col-span-6 lg:pl-4">
+          <div class="relative">
+            <!-- Floating metric pill -->
+            <div class="absolute -top-6 -left-6 lg:-left-10 z-10 hidden md:flex items-center gap-3 px-3 py-2 rounded-xl bg-white shadow-card-hover border border-ink-200">
+              <span class="grid place-items-center w-7 h-7 rounded-md bg-emerald-50 text-emerald-600">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17h8l-3-3"/><path d="M11 7H3l3 3"/></svg>
+              </span>
+              <div class="leading-tight">
+                <div class="text-[10px] uppercase tracking-wider text-ink-400 font-mono">Forecast accuracy</div>
+                <div class="text-sm font-semibold num text-ink-900">94.2% <span class="text-emerald-600 text-xs font-medium">&uarr; 3.1pt</span></div>
+              </div>
+            </div>
+
+            <!-- Floating alert pill -->
+            <div class="absolute -bottom-4 -right-2 lg:-right-6 z-10 hidden md:flex items-center gap-3 px-3 py-2 rounded-xl bg-ink-900 text-white shadow-lift">
+              <span class="grid place-items-center w-7 h-7 rounded-md bg-accent-500/20 text-accent-400">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </span>
+              <div class="leading-tight">
+                <div class="text-[10px] uppercase tracking-wider text-ink-400 font-mono">Churn signal &middot; acme</div>
+                <div class="text-xs font-medium">3 accounts at risk</div>
+              </div>
+            </div>
+
+            <!-- Dashboard mockup -->
+            <div class="relative rounded-xl bg-white border border-ink-200 shadow-card-hover overflow-hidden">
+              <!-- Window chrome -->
+              <div class="flex items-center gap-1.5 px-4 py-2.5 border-b border-ink-200 bg-ink-50/70">
+                <span class="w-2.5 h-2.5 rounded-full bg-ink-300"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-ink-300"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-ink-300"></span>
+                <div class="ml-3 px-3 py-1 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-500">app.helix.ai/dashboard</div>
+                <div class="ml-auto flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-ink-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> live
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 min-h-[420px]">
+                <!-- Sidebar -->
+                <div class="col-span-3 border-r border-ink-100 bg-ink-50/40 p-3 space-y-1 hidden sm:block">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400 px-2 mb-1">Workspace</div>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md bg-white text-xs font-medium text-ink-900 shadow-card"><span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>Overview</a>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-ink-200"></span>Pipeline</a>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-ink-200"></span>Cohorts</a>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-ink-200"></span>Forecast</a>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-ink-200"></span>Accounts</a>
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400 px-2 mt-4 mb-1">Pinned</div>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Q3 board review</a>
+                  <a class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-ink-600 hover:bg-white"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Renewals &mdash; Aug</a>
+                </div>
+
+                <!-- Main -->
+                <div class="col-span-12 sm:col-span-9 p-5 space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400">Q3&rsquo;25 forecast</div>
+                      <div class="text-sm font-semibold text-ink-900">$4.82M booked + pending</div>
+                    </div>
+                    <div class="flex gap-1">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-ink-100 text-ink-600">7D</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-ink-900 text-white">30D</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-ink-100 text-ink-600">Q</span>
+                    </div>
+                  </div>
+
+                  <!-- KPI row -->
+                  <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-lg bg-ink-50/60 border border-ink-100 p-2.5">
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400">Pipeline</div>
+                      <div class="text-lg font-semibold num text-ink-900 leading-tight">$2.41M</div>
+                      <div class="text-[10px] text-emerald-600 font-medium">&uarr; 12.4% MoM</div>
+                    </div>
+                    <div class="rounded-lg bg-ink-50/60 border border-ink-100 p-2.5">
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400">Win rate</div>
+                      <div class="text-lg font-semibold num text-ink-900 leading-tight">28.6%</div>
+                      <div class="text-[10px] text-emerald-600 font-medium">&uarr; 4.1pt</div>
+                    </div>
+                    <div class="rounded-lg bg-ink-50/60 border border-ink-100 p-2.5">
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400">NRR</div>
+                      <div class="text-lg font-semibold num text-ink-900 leading-tight">118%</div>
+                      <div class="text-[10px] text-ink-500 font-medium">stable</div>
+                    </div>
+                  </div>
+
+                  <!-- Chart -->
+                  <div class="rounded-lg border border-ink-100 bg-gradient-to-b from-white to-ink-50/30 p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <div class="text-[11px] font-medium text-ink-700">Revenue forecast vs actual</div>
+                      <div class="flex gap-2 text-[10px] text-ink-500">
+                        <span class="inline-flex items-center gap-1"><span class="w-2 h-0.5 bg-accent-500"></span>forecast</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2 h-0.5 bg-ink-900"></span>actual</span>
+                      </div>
+                    </div>
+                    <svg viewBox="0 0 320 110" class="w-full h-[110px]" preserveAspectRatio="none">
+                      <!-- grid -->
+                      <g stroke="#e4e4e7" stroke-width="0.5">
+                        <line x1="0" y1="30"  x2="320" y2="30"/>
+                        <line x1="0" y1="60"  x2="320" y2="60"/>
+                        <line x1="0" y1="90"  x2="320" y2="90"/>
+                      </g>
+                      <!-- forecast (dashed) -->
+                      <path d="M0,85 C30,82 50,78 80,72 S130,58 160,52 S210,42 240,35 S290,18 320,12"
+                            fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>
+                      <!-- actual -->
+                      <path d="M0,88 C30,84 50,82 80,76 S130,62 160,58 S210,48 240,42"
+                            fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
+                      <!-- area under actual -->
+                      <path d="M0,88 C30,84 50,82 80,76 S130,62 160,58 S210,48 240,42 L240,110 L0,110 Z"
+                            fill="#18181b" opacity="0.05"/>
+                      <!-- projection dot -->
+                      <circle cx="320" cy="12" r="3" fill="#f97316"/>
+                      <circle cx="320" cy="12" r="6" fill="#f97316" opacity="0.2"/>
+                    </svg>
+                  </div>
+
+                  <!-- bottom row -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="rounded-lg bg-accent-50 border border-accent-100 p-2.5">
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-accent-700">Auto-action</div>
+                      <div class="text-xs font-medium text-ink-900 mt-0.5">Forecast snapshot saved</div>
+                      <div class="text-[10px] text-ink-500 font-mono mt-0.5">14:02 &middot; Q3 board</div>
+                    </div>
+                    <div class="rounded-lg bg-white border border-ink-100 p-2.5">
+                      <div class="text-[10px] font-mono uppercase tracking-wider text-ink-400">Deal velocity</div>
+                      <div class="text-xs font-medium text-ink-900 mt-0.5">42d <span class="text-emerald-600 text-[10px]">&uarr; 3d faster</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOGO BAR ============ -->
+  <section aria-label="Trusted by" class="border-y border-ink-200 bg-white">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8 py-8">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+        <div class="text-xs uppercase tracking-[0.18em] text-ink-500 font-mono shrink-0">Trusted by RevOps at</div>
+        <div class="flex flex-wrap items-center gap-x-8 gap-y-4 lg:gap-x-10 flex-1">
+          <span class="font-display text-[22px] font-semibold text-ink-700 tracking-tight">Linewise</span>
+          <span class="font-display text-[22px] font-semibold italic text-ink-700">Strata</span>
+          <span class="font-display text-[22px] font-semibold text-ink-700 tracking-tight">Northwind</span>
+          <span class="font-display text-[22px] font-bold uppercase tracking-wider text-ink-700 text-[15px]">Parallax</span>
+          <span class="font-display text-[22px] font-medium text-ink-700 tracking-tight">Anchor&nbsp;<span class="text-accent-500">&bull;</span></span>
+          <span class="font-display text-[22px] font-semibold text-ink-700">Sift&nbsp;Labs</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRICING ============ -->
+  <section id="pricing" class="relative py-20 lg:py-28">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8">
+      <!-- Header: NOT centered, left-aligned with a side label -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12 lg:mb-16">
+        <div class="lg:col-span-7">
+          <div class="text-xs font-mono uppercase tracking-[0.2em] text-accent-600 mb-3">&mdash; Pricing</div>
+          <h2 class="font-display text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] font-semibold text-ink-900 tracking-tight">
+            Simple, <span class="text-ink-400">predictable.</span><br/>
+            Built to scale with your team.
+          </h2>
+        </div>
+        <div class="lg:col-span-5 lg:pl-8 lg:pt-2 flex flex-col justify-end">
+          <p class="text-[15px] leading-[1.65] text-ink-600">
+            Start free. Upgrade when you outgrow it. Every plan includes unlimited seats in read-only,
+            SOC 2 reporting, and our 99.99% uptime SLA.
+          </p>
+          <!-- Billing toggle -->
+          <div class="mt-6 inline-flex items-center p-1 rounded-full bg-ink-100 self-start" role="tablist">
+            <button class="px-3.5 py-1.5 text-xs font-medium rounded-full bg-white shadow-card text-ink-900">Monthly</button>
+            <button class="px-3.5 py-1.5 text-xs font-medium rounded-full text-ink-600 hover:text-ink-900 inline-flex items-center gap-1.5">
+              Annual <span class="font-mono text-[10px] text-accent-700 bg-accent-100 px-1.5 py-0.5 rounded">&minus;20%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Card Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+
+        <!-- ===== STARTER ===== -->
+        <article class="relative flex flex-col rounded-2xl bg-white border border-ink-200 shadow-card p-7 lg:p-8 transition hover:shadow-card-hover">
+          <header class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-ink-500">Starter</div>
+              <div class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-wider bg-ink-100 text-ink-600">Free</div>
+            </div>
+            <h3 class="font-display text-xl font-semibold text-ink-900">For founders testing PMF</h3>
+            <p class="text-sm text-ink-500 mt-1.5 leading-relaxed">Everything you need to model your first 90 days of revenue.</p>
+          </header>
+
+          <div class="mb-6 pb-6 border-b border-ink-100">
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-display text-5xl font-semibold text-ink-900 tracking-tight num">$0</span>
+              <span class="text-sm text-ink-500 font-mono">/ mo</span>
+            </div>
+            <div class="text-xs text-ink-500 mt-2 font-mono">up to 3 connected sources</div>
+          </div>
+
+          <ul class="space-y-2.5 text-sm text-ink-700 mb-2 flex-1">
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>3 CRM / billing / product sources</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Weekly forecast snapshots</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>1 forecast model</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>7-day historical lookback</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Community Slack access</span></li>
+          </ul>
+
+          <a href="#" class="mt-7 inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-sm font-semibold rounded-md bg-ink-900 text-white hover:bg-ink-800 transition">
+            Start free
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <p class="mt-3 text-[11px] text-ink-500 text-center font-mono">no card &middot; cancel anytime</p>
+        </article>
+
+        <!-- ===== SCALE / POPULAR ===== -->
+        <article class="relative tier-popular flex flex-col rounded-2xl bg-white shadow-lift p-7 lg:p-8 -my-2 lg:-mt-4 lg:mb-0 md:scale-[1.015] z-10">
+          <!-- Popular badge -->
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-accent-500 text-white text-[11px] font-mono uppercase tracking-wider shadow-lift">
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8 5.8 21.3l2.4-7.4L2 9.4h7.6L12 2z"/></svg>
+              Most popular
+            </span>
+          </div>
+
+          <header class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-accent-700">Scale</div>
+              <div class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-wider bg-accent-100 text-accent-700">Recommended</div>
+            </div>
+            <h3 class="font-display text-xl font-semibold text-ink-900">For growing RevOps teams</h3>
+            <p class="text-sm text-ink-500 mt-1.5 leading-relaxed">ML-grade forecasting and workflow automation across the full funnel.</p>
+          </header>
+
+          <div class="mb-6 pb-6 border-b border-ink-100">
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-display text-5xl font-semibold text-ink-900 tracking-tight num">$99</span>
+              <span class="text-sm text-ink-500 font-mono">/ mo</span>
+              <span class="ml-auto text-[10px] font-mono uppercase tracking-wider text-accent-700 bg-accent-50 px-1.5 py-0.5 rounded">save $240/yr annual</span>
+            </div>
+            <div class="text-xs text-ink-500 mt-2 font-mono">per workspace &middot; 5 seats included</div>
+          </div>
+
+          <ul class="space-y-2.5 text-sm text-ink-700 mb-2 flex-1">
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Unlimited</strong> sources &amp; seats</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Predictive ML forecasting models</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Workflow automations &amp; alerts</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Cohort &amp; churn analytics</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Slack, Salesforce, HubSpot native</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Priority email support, &lt; 4h SLA</span></li>
+          </ul>
+
+          <a href="#" class="mt-7 inline-flex items-center justify-center gap-1.5 w-full px-4 py-3 text-sm font-semibold rounded-md bg-accent-500 text-white hover:bg-accent-600 transition shadow-lift">
+            Start 14-day trial
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <p class="mt-3 text-[11px] text-ink-500 text-center font-mono">14 days free &middot; cancel anytime</p>
+        </article>
+
+        <!-- ===== ENTERPRISE ===== -->
+        <article class="relative flex flex-col rounded-2xl bg-ink-900 text-white p-7 lg:p-8 shadow-card">
+          <header class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="text-xs font-mono uppercase tracking-wider text-ink-400">Enterprise</div>
+              <div class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-wider bg-white/10 text-ink-200">Custom</div>
+            </div>
+            <h3 class="font-display text-xl font-semibold">For multi-product orgs</h3>
+            <p class="text-sm text-ink-300 mt-1.5 leading-relaxed">Dedicated infra, custom models, audit trails, and a named CSM.</p>
+          </header>
+
+          <div class="mb-6 pb-6 border-b border-white/10">
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-display text-5xl font-semibold tracking-tight num">Custom</span>
+            </div>
+            <div class="text-xs text-ink-400 mt-2 font-mono">volume + annual contracts</div>
+          </div>
+
+          <ul class="space-y-2.5 text-sm text-ink-100 mb-2 flex-1">
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Everything in <strong>Scale</strong>, plus&hellip;</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>SSO, SCIM, audit logs, DLP</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-0.5 mt-2 shrink-0 text-accent-400"></svg><span class="text-ink-300">Custom ML models per segment</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Single-tenant or VPC deployment</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Named CSM &amp; quarterly reviews</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>99.99% uptime &amp; DPA</span></li>
+            <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>SOC 2, ISO 27001, HIPAA-ready</span></li>
+          </ul>
+
+          <a href="#" class="mt-7 inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-sm font-semibold rounded-md bg-white text-ink-900 hover:bg-ink-100 transition">
+            Talk to sales
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <p class="mt-3 text-[11px] text-ink-400 text-center font-mono">typical response &lt; 1 business day</p>
+        </article>
+      </div>
+
+      <!-- Comparison note -->
+      <div class="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 px-5 py-4 rounded-xl bg-white border border-ink-200">
+        <div class="grid place-items-center w-9 h-9 rounded-lg bg-accent-50 text-accent-600 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="flex-1 text-sm text-ink-700">
+          <strong class="text-ink-900">Not sure which fits?</strong> Most teams start on Starter and upgrade within 30 days. We prorate everything.
+        </div>
+        <a href="#" class="text-sm font-medium text-ink-900 hover:text-accent-700 inline-flex items-center gap-1">
+          See full comparison
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRUST + TESTIMONIAL ============ -->
+  <section id="customers" class="bg-white border-y border-ink-200 py-20 lg:py-24">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+
+        <!-- Stats column -->
+        <div class="lg:col-span-5">
+          <div class="text-xs font-mono uppercase tracking-[0.2em] text-accent-600 mb-3">&mdash; Why teams switch</div>
+          <h2 class="font-display text-3xl sm:text-4xl font-semibold text-ink-900 leading-[1.1] tracking-tight">
+            From spreadsheet hell to forecast confidence in <span class="font-mono text-accent-600 num">14&nbsp;days</span>.
+          </h2>
+          <p class="mt-5 text-[15px] leading-[1.65] text-ink-600 max-w-md">
+            We benchmark every customer&rsquo;s forecast accuracy before and after Helix.
+            Here&rsquo;s what 9 months of ML-tuned forecasting looks like.
+          </p>
+
+          <!-- Stats grid -->
+          <div class="mt-8 grid grid-cols-2 gap-4">
+            <div class="rounded-xl bg-ink-50 border border-ink-200 p-4">
+              <div class="font-display text-3xl font-semibold num text-ink-900 tracking-tight">94<span class="text-accent-500">%</span></div>
+              <div class="text-xs text-ink-500 mt-1 font-mono uppercase tracking-wider">median forecast accuracy</div>
+            </div>
+            <div class="rounded-xl bg-ink-50 border border-ink-200 p-4">
+              <div class="font-display text-3xl font-semibold num text-ink-900 tracking-tight">6.2<span class="text-accent-500">h</span></div>
+              <div class="text-xs text-ink-500 mt-1 font-mono uppercase tracking-wider">RevOps time saved / wk</div>
+            </div>
+            <div class="rounded-xl bg-ink-50 border border-ink-200 p-4">
+              <div class="font-display text-3xl font-semibold num text-ink-900 tracking-tight">2,400<span class="text-accent-500 text-xl">+</span></div>
+              <div class="text-xs text-ink-500 mt-1 font-mono uppercase tracking-wider">B2B teams on Helix</div>
+            </div>
+            <div class="rounded-xl bg-ink-50 border border-ink-200 p-4">
+              <div class="font-display text-3xl font-semibold num text-ink-900 tracking-tight">99.99<span class="text-accent-500 text-xl">%</span></div>
+              <div class="text-xs text-ink-500 mt-1 font-mono uppercase tracking-wider">trailing 12mo uptime</div>
+            </div>
+          </div>
+
+          <!-- Security badges -->
+          <div class="mt-8 flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-700">
+              <svg class="w-3 h-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              SOC 2 Type II
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-700">
+              <svg class="w-3 h-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              GDPR
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-700">
+              <svg class="w-3 h-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              ISO 27001
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-700">
+              HIPAA-ready
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-ink-200 text-[11px] font-mono text-ink-700">
+              <svg class="w-3 h-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7"/><path d="M16 21l2-2-2-2"/><path d="M21 19h-7"/></svg>
+              SSO &amp; SCIM
+            </span>
+          </div>
+        </div>
+
+        <!-- Testimonial column -->
+        <div class="lg:col-span-7 lg:pl-8 flex flex-col">
+          <div class="flex-1 rounded-2xl bg-ink-900 text-white p-8 lg:p-10 shadow-card flex flex-col justify-between">
+            <div>
+              <!-- Quote glyph -->
+              <svg class="w-8 h-8 text-accent-500 mb-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9.13 4.26C5.84 5.42 4 8.32 4 11.83v6.91h6.91V11.83H7.45c.18-1.83 1.27-3.18 3.13-3.95l-1.45-3.62zM19.45 4.26c-3.3 1.17-5.13 4.06-5.13 7.57v6.91h6.91V11.83h-3.45c.18-1.83 1.27-3.18 3.13-3.95l-1.46-3.62z"/></svg>
+              <blockquote class="font-display text-2xl lg:text-[28px] leading-[1.25] tracking-tight">
+                We closed Q3 <span class="text-accent-400">11 points</span> over our Helix forecast.
+                The board stopped asking &ldquo;where&rsquo;d the quarter go?&rdquo; and started planning around the numbers.
+              </blockquote>
+            </div>
+
+            <div class="mt-10 flex items-center justify-between border-t border-white/10 pt-6">
+              <div class="flex items-center gap-3">
+                <div class="grid place-items-center w-11 h-11 rounded-full bg-gradient-to-br from-accent-500 to-accent-700 text-white font-display font-semibold text-base">MK</div>
+                <div>
+                  <div class="text-sm font-semibold">Maya Kobayashi</div>
+                  <div class="text-xs text-ink-300 font-mono">VP RevOps &middot; Strata</div>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-ink-300">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                verified customer
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub testimonials / mini case studies -->
+          <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <a href="#" class="group rounded-xl bg-white border border-ink-200 p-5 hover:border-ink-300 hover:shadow-card transition">
+              <div class="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-ink-500 mb-3">
+                <span class="font-display font-semibold text-base text-ink-900 not-italic normal-case tracking-tight">Northwind</span>
+                <span class="px-1.5 py-0.5 bg-ink-100 rounded">Case study</span>
+              </div>
+              <p class="text-sm text-ink-700 leading-snug">&ldquo;Cut our weekly forecast review from 4 hours to 22 minutes.&rdquo;</p>
+              <div class="mt-3 text-xs font-medium text-accent-700 inline-flex items-center gap-1">
+                Read story
+                <svg class="w-3 h-3 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </a>
+            <a href="#" class="group rounded-xl bg-white border border-ink-200 p-5 hover:border-ink-300 hover:shadow-card transition">
+              <div class="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-ink-500 mb-3">
+                <span class="font-display italic font-semibold text-base text-ink-900 not-italic normal-case tracking-tight">Linewise</span>
+                <span class="px-1.5 py-0.5 bg-ink-100 rounded">Case study</span>
+              </div>
+              <p class="text-sm text-ink-700 leading-snug">&ldquo;Caught a $240k expansion deal before the AE even logged it.&rdquo;</p>
+              <div class="mt-3 text-xs font-medium text-accent-700 inline-flex items-center gap-1">
+                Read story
+                <svg class="w-3 h-3 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ (optional, bonus polish) ============ -->
+  <section class="py-20 lg:py-24">
+    <div class="mx-auto max-w-4xl px-6 lg:px-8">
+      <div class="text-center mb-12">
+        <div class="text-xs font-mono uppercase tracking-[0.2em] text-accent-600 mb-3">&mdash; FAQ</div>
+        <h2 class="font-display text-3xl sm:text-4xl font-semibold text-ink-900 tracking-tight">
+          Pricing, answered.
+        </h2>
+      </div>
+
+      <div class="space-y-2">
+        <details class="group rounded-xl bg-white border border-ink-200 open:shadow-card open:border-ink-300 transition px-5">
+          <summary class="flex items-center justify-between py-4 text-sm font-medium text-ink-900">
+            <span>How does the trial work?</span>
+            <svg class="w-4 h-4 text-ink-400 group-open:rotate-45 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-4 text-sm text-ink-600 leading-relaxed">
+            You get 14 days of full <strong>Scale</strong> access &mdash; unlimited sources, ML forecasting, automations &mdash; no card required.
+            We&rsquo;ll email you a one-click export before your trial ends so you keep your data.
+          </p>
+        </details>
+        <details class="group rounded-xl bg-white border border-ink-200 open:shadow-card open:border-ink-300 transition px-5">
+          <summary class="flex items-center justify-between py-4 text-sm font-medium text-ink-900">
+            <span>Can I switch plans later?</span>
+            <svg class="w-4 h-4 text-ink-400 group-open:rotate-45 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-4 text-sm text-ink-600 leading-relaxed">
+            Anytime, in one click. We prorate and never charge you twice in the same billing cycle.
+          </p>
+        </details>
+        <details class="group rounded-xl bg-white border border-ink-200 open:shadow-card open:border-ink-300 transition px-5">
+          <summary class="flex items-center justify-between py-4 text-sm font-medium text-ink-900">
+            <span>What integrations do you support?</span>
+            <svg class="w-4 h-4 text-ink-400 group-open:rotate-45 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-4 text-sm text-ink-600 leading-relaxed">
+            Salesforce, HubSpot, Stripe, Snowflake, Postgres, BigQuery, Segment, Amplitude, Mixpanel, Slack, Linear, Zendesk, and a fully-typed REST API for everything else.
+          </p>
+        </details>
+        <details class="group rounded-xl bg-white border border-ink-200 open:shadow-card open:border-ink-300 transition px-5">
+          <summary class="flex items-center justify-between py-4 text-sm font-medium text-ink-900">
+            <span>How is forecast accuracy measured?</span>
+            <svg class="w-4 h-4 text-ink-400 group-open:rotate-45 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-4 text-sm text-ink-600 leading-relaxed">
+            We benchmark against the prior quarter&rsquo;s closed-won run rate. The 94% median is across 2,400+ B2B customers, not cherry-picked accounts.
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA STRIP ============ -->
+  <section class="pb-20 lg:pb-24">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8">
+      <div class="relative rounded-3xl bg-ink-900 text-white px-8 py-12 lg:px-16 lg:py-16 overflow-hidden">
+        <!-- Decorative grid -->
+        <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(to right, rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.08) 1px, transparent 1px); background-size: 40px 40px;"></div>
+        <!-- Accent glow -->
+        <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-accent-500/20 blur-3xl"></div>
+
+        <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7">
+            <h3 class="font-display text-3xl sm:text-4xl lg:text-[44px] leading-[1.05] font-semibold tracking-tight">
+              Your forecast is <span class="text-accent-400">lying to you.</span><br/>
+              Let&rsquo;s fix it this week.
+            </h3>
+            <p class="mt-4 text-[15px] text-ink-300 max-w-md leading-relaxed">
+              Free for 14 days. Live in 5 minutes. No credit card. SOC 2 from day one.
+            </p>
+          </div>
+          <div class="lg:col-span-5 lg:flex lg:justify-end">
+            <div class="flex flex-col sm:flex-row lg:flex-col gap-3 w-full lg:w-auto">
+              <a href="#" class="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-md bg-accent-500 text-white hover:bg-accent-600 transition shadow-lift">
+                Start free trial
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a href="#" class="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-md border border-white/20 text-white hover:bg-white/5 transition">
+                Book a demo
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="border-t border-ink-200 bg-white">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div class="col-span-2 md:col-span-2">
+          <div class="flex items-center gap-2.5">
+            <span class="grid place-items-center w-8 h-8 rounded-md bg-ink-900 text-white">
+              <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4 L10 20 L14 4 M14 4 L20 20"/></svg>
+            </span>
+            <span class="font-display font-semibold text-[17px] tracking-tight">Helix</span>
+          </div>
+          <p class="mt-4 text-sm text-ink-500 max-w-xs leading-relaxed">
+            Predictive revenue intelligence for B2B SaaS.<br/>
+            Built in Brooklyn. Powered by your data.
+          </p>
+        </div>
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-wider text-ink-500 mb-3">Product</div>
+          <ul class="space-y-2 text-sm text-ink-700">
+            <li><a href="#" class="hover:text-ink-900">Forecasting</a></li>
+            <li><a href="#pricing" class="hover:text-ink-900">Pricing</a></li>
+            <li><a href="#" class="hover:text-ink-900">Changelog</a></li>
+            <li><a href="#" class="hover:text-ink-900">Security</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-wider text-ink-500 mb-3">Resources</div>
+          <ul class="space-y-2 text-sm text-ink-700">
+            <li><a href="#" class="hover:text-ink-900">Docs</a></li>
+            <li><a href="#" class="hover:text-ink-900">API</a></li>
+            <li><a href="#" class="hover:text-ink-900">Blog</a></li>
+            <li><a href="#" class="hover:text-ink-900">Status</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-wider text-ink-500 mb-3">Company</div>
+          <ul class="space-y-2 text-sm text-ink-700">
+            <li><a href="#" class="hover:text-ink-900">About</a></li>
+            <li><a href="#" class="hover:text-ink-900">Customers</a></li>
+            <li><a href="#" class="hover:text-ink-900">Careers</a></li>
+            <li><a href="#" class="hover:text-ink-900">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-ink-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-ink-500">
+        <div>&copy; 2025 Helix Analytics, Inc. All rights reserved.</div>
+        <div class="flex items-center gap-4">
+          <a href="#" class="hover:text-ink-900">Privacy</a>
+          <a href="#" class="hover:text-ink-900">Terms</a>
+          <a href="#" class="hover:text-ink-900">DPA</a>
+          <span class="font-mono inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+            all systems normal
+          </span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
