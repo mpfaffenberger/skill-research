@@ -13,7 +13,8 @@ Evaluator: Biscuit (Code Puppy), via agent-browser screenshots at 1440×900 desk
 | 2 | web-artifacts-builder | **88/100** | Excellent component-based execution |
 | 3 | theme-factory | **84/100** | Solid theme-driven result, but reads "typical" |
 | 4 | geist-design | **80/100** | Tight, technical, restrained — reads "dev-focused" |
-| 5 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
+| 5 | ant-design | **77/100** | Enterprise-density system, but reads "software" not "premium" |
+| 6 | brand-guidelines | **76/100** | Constrained by strict palette, less dynamic |
 
 ---
 
@@ -135,7 +136,39 @@ Vercel/Geist design system approach: Geist Sans + Geist Mono, neutral monochroma
 
 ---
 
-## 5. brand-guidelines (Pulse) — 76/100
+## 5. ant-design (Cortex) — 77/100
+
+Enterprise-density system grounded in Ant Design's documented principles. Ant Design Blue (`#1677ff`) as the only chromatic accent in a near-monochrome system, Inter via GoogleFonts, 8-point grid with 4–6px radius, hairline borders (`#f0f0f0`, `#d9d9d9`) preferred over shadows, tabular numerals on prices and stats, monospaced compliance tags. Reads "enterprise software" not "premium B2B SaaS."
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Visual Hierarchy | 7/10 | Recommended tier marked with top border + "Most popular" badge + solid blue CTA. KPI strip (99.99% / 12 ms / 10M+ / 14) frames the headline. But page is balanced overall — no signature element pulls the eye beyond the standard. |
+| 2 | Typography | 7/10 | Inter (body) + JetBrains Mono (compliance tags only). Tabular numerals on prices and stats are a clear win. No display face — everything is Inter. Reads "software" not "premium." |
+| 3 | Color & Contrast | 8/10 | Ant Blue + neutrals + semantic green for status. Restrained, consistent. Strong WCAG. Slight monotony from single accent across the entire page. |
+| 4 | Spacing & Rhythm | 8/10 | 8pt grid honored throughout (4 / 8 / 16 / 24 / 32 / 48 / 64). Tighter than competitors — intentional. Reads as working software, not marketing. |
+| 5 | Layout & Composition | 7/10 | Centered hero, 3-col pricing grid, comparison table. Functional and information-dense. No asymmetry, no signature element. Comparison table adds real value. |
+| 6 | IA | 8/10 | Pricing reads instantly with eyebrow, name, description, price + cadence, features, CTA. Comparison table is a strong differentiator. Breadcrumb above H1 reinforces "this is software." |
+| 7 | CTA Effectiveness | 7/10 | Solid blue on recommended, ghost/outline on others. Functional and consistent. Top nav has solid "Start free trial" — appropriate. Could push harder on non-recommended tiers. |
+| 8 | Responsiveness | 8/10 | Mobile stacks cleanly. Tier cards reorder with recommended tier first. Comparison table remains readable. Footer reflows 4-col → 1-col. |
+| 9 | Trust Signals | 9/10 | 6 grayscale brand names, KPI strip with units (`99.99% uptime`, `12 ms p99 latency`, `10M+ events/day`, `14 global regions`), monospaced compliance tags (`SOC 2 Type II`, `ISO 27001`, `GDPR`), green-dot status indicator with "All systems operational" label. Strong enterprise narrative. |
+| 10 | Overall Polish | 7/10 | Reads as real enterprise software. Polished and consistent. But lacks the "feels premium" factor — no signature element, no display face, no asymmetric composition. |
+
+**Wins:**
+- Information density is a feature — comparison table + KPI strip + compliance tags + status indicator all work together
+- Monospaced compliance tags (`SOC 2 Type II`, `ISO 27001`, `GDPR`) are distinctive and read "enterprise"
+- Tabular numerals on prices/stats (`$12`, `$49`, `99.99%`, `12 ms`) align beautifully — a small detail that signals "this is software"
+- Hairline borders (`#f0f0f0`, `#d9d9d9`) as the primary depth device is a restraint choice that works
+
+**Misses:**
+- No display face — Inter everywhere reduces personality
+- No signature element (no chart, no product mockup, no asymmetry)
+- Centered hero is plain compared to #1 and #2
+- Color usage is monotonous — one blue accent across the entire page
+- The recommended tier could be more visually distinct — currently just a top border and badge
+
+---
+
+## 6. brand-guidelines (Pulse) — 76/100
 
 Strict adherence to Anthropic's brand identity: cream (#faf9f5) background, orange (#d97757) accent, Poppins + Lora typography. The skill is constrained by its mission (apply a specific brand identity), so it can't take aesthetic risks. Reads more "Anthropic corporate" than "modern B2B SaaS."
 

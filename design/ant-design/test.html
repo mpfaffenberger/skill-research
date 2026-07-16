@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex — Pricing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --primary: #1677ff;
+    --primary-hover: #4096ff;
+    --primary-active: #0958d9;
+    --success: #52c41a;
+    --bg: #ffffff;
+    --bg-page: #fafafa;
+    --bg-hover: #f5f5f5;
+    --border-hairline: #f0f0f0;
+    --border: #d9d9d9;
+    --text-primary: rgba(0, 0, 0, 0.88);
+    --text-secondary: rgba(0, 0, 0, 0.65);
+    --text-tertiary: rgba(0, 0, 0, 0.45);
+    --text-disabled: rgba(0, 0, 0, 0.25);
+    --shadow-hover: 0 1px 2px rgba(0,0,0,0.03), 0 1px 6px rgba(0,0,0,0.06);
+    --shadow-elevated: 0 6px 16px rgba(0,0,0,0.08), 0 3px 6px rgba(0,0,0,0.04);
+    --radius-tag: 2px;
+    --radius-btn: 4px;
+    --radius-card: 6px;
+  }
+
+  /* ---------- Reset ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5715;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  a { color: inherit; }
+  ul { list-style: none; padding: 0; margin: 0; }
+
+  /* ---------- Layout ---------- */
+  .container {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .divider {
+    height: 1px;
+    background: var(--border-hairline);
+    border: 0;
+    margin: 0;
+  }
+
+  /* ---------- Typography ---------- */
+  h1, h2, h3, h4, h5 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-size: 38px; line-height: 1.21; letter-spacing: -0.02em; }
+  h2 { font-size: 30px; line-height: 1.27; }
+  h3 { font-size: 20px; line-height: 1.4; }
+  h4 { font-size: 16px; line-height: 1.5; }
+  p { margin: 0; }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 16px;
+  }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Top nav ---------- */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border-hairline);
+    height: 64px;
+    display: flex;
+    align-items: center;
+  }
+  .topnav-inner {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--text-primary);
+    text-decoration: none;
+    margin-right: 48px;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: var(--radius-tag);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .topnav nav {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    flex: 1;
+  }
+  .topnav nav a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 0;
+    border-bottom: 2px solid transparent;
+    transition: color .15s;
+  }
+  .topnav nav a:hover { color: var(--text-primary); }
+  .topnav nav a.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--primary);
+  }
+  .topnav-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .topnav-actions .signin {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .topnav-actions .signin:hover { color: var(--text-primary); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: var(--radius-btn);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    line-height: 1;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:active { background: var(--primary-active); }
+  .btn-ghost { background: #fff; color: var(--text-primary); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--primary); border-color: var(--primary); }
+  .btn-lg { height: 40px; padding: 0 20px; }
+
+  /* ---------- Breadcrumb ---------- */
+  .breadcrumb {
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .breadcrumb-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-tertiary);
+    padding: 12px 0;
+  }
+  .breadcrumb-inner a {
+    color: var(--text-tertiary);
+    text-decoration: none;
+  }
+  .breadcrumb-inner a:hover { color: var(--text-primary); }
+  .breadcrumb-inner .sep { color: var(--text-disabled); }
+  .breadcrumb-inner .current { color: var(--text-primary); font-weight: 500; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: 64px 0 48px;
+    text-align: center;
+    background: #fff;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .hero h1 { margin: 0 auto 16px; max-width: 720px; }
+  .hero .lead {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 640px;
+    margin: 0 auto 32px;
+    line-height: 1.5;
+  }
+  .hero-ctas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  /* ---------- Trust row ---------- */
+  .trust-row {
+    padding: 48px 0;
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .trust-label {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 32px;
+  }
+  .trust-logos {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 32px;
+    align-items: center;
+    justify-items: center;
+  }
+  .trust-logos .logo {
+    color: rgba(0,0,0,0.45);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: color .15s;
+  }
+  .trust-logos .logo:hover { color: rgba(0,0,0,0.65); }
+  .trust-logos .logo.script {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 20px;
+  }
+  .trust-logos .logo.tracked {
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .trust-logos .logo.mono {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 15px;
+  }
+
+  /* ---------- Pricing ---------- */
+  .pricing-section {
+    padding: 64px 0;
+    background: #fff;
+  }
+  .pricing-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .pricing-header h2 { margin-bottom: 8px; }
+  .pricing-header p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .pricing-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    background: #fff;
+  }
+  .pricing-toggle span {
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--radius-tag);
+    color: var(--text-secondary);
+  }
+  .pricing-toggle span.on {
+    background: rgba(22, 119, 255, 0.08);
+    color: var(--primary);
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .tier {
+    background: #fff;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .tier:hover { box-shadow: var(--shadow-hover); }
+
+  .tier.recommended {
+    border-color: var(--border-hairline);
+    border-top: 2px solid var(--primary);
+  }
+  .tier.recommended:hover { box-shadow: var(--shadow-elevated); }
+
+  .tier .badge {
+    position: absolute;
+    top: -1px;
+    right: 16px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 0 0 var(--radius-tag) var(--radius-tag);
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  .tier-name {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .tier-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    min-height: 42px;
+    line-height: 1.5;
+  }
+  .price {
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .price .unit {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-left: 4px;
+  }
+  .price .prefix, .price .suffix {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+  .cadence {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .features-mini {
+    margin-bottom: 24px;
+  }
+  .features-mini li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .features-mini li svg {
+    flex-shrink: 0;
+    color: var(--success);
+    margin-top: 4px;
+  }
+  .tier .btn { width: 100%; }
+
+  /* ---------- Features section ---------- */
+  .features-section {
+    padding: 64px 0;
+    background: var(--bg-page);
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .features-head {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .features-head h2 { margin-bottom: 8px; }
+  .features-head p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    padding: 32px 0;
+    margin-bottom: 48px;
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .stat { text-align: center; }
+  .stat-value {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .feature {
+    padding: 24px;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    background: #fff;
+  }
+  .feature-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-tag);
+    background: rgba(22, 119, 255, 0.08);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .feature h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .feature p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* ---------- Comparison table ---------- */
+  .compare-section {
+    padding: 64px 0;
+    background: #fff;
+  }
+  .compare-head { margin-bottom: 32px; }
+  .compare-head h2 { margin-bottom: 8px; }
+  .compare-head p { color: var(--text-secondary); font-size: 14px; }
+
+  table.compare {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  table.compare th, table.compare td {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  table.compare thead th {
+    background: var(--bg-page);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  table.compare tbody tr:last-child td { border-bottom: 0; }
+  table.compare tbody tr:hover { background: var(--bg-page); }
+  table.compare td:first-child {
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .check {
+    color: var(--success);
+    display: inline-flex;
+    align-items: center;
+  }
+  .dash {
+    color: var(--text-disabled);
+    display: inline-flex;
+    align-items: center;
+  }
+  .badge-mini {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-tag);
+    color: var(--text-secondary);
+    background: #fff;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* ---------- Compliance ---------- */
+  .compliance-section {
+    padding: 48px 0;
+    background: var(--bg-page);
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .compliance-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .compliance-copy { max-width: 520px; }
+  .compliance-copy h3 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .compliance-copy p {
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .compliance-badges {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .compliance-tag {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 500;
+    background: #fff;
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-tag);
+    padding: 8px 12px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    background: #fff;
+    border-top: 1px solid var(--border-hairline);
+    padding: 64px 0 32px;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.5fr repeat(4, 1fr);
+    gap: 32px;
+    margin-bottom: 48px;
+  }
+  .footer-brand p {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    margin: 16px 0 0;
+    line-height: 1.5;
+    max-width: 280px;
+  }
+  .footer-col h5 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin: 0 0 16px;
+  }
+  .footer-col a {
+    display: block;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    padding: 6px 0;
+    transition: color .15s;
+  }
+  .footer-col a:hover { color: var(--text-primary); }
+
+  .footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 32px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: 13px;
+    color: var(--text-tertiary);
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .footer-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+  }
+  .footer-status .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1024px) {
+    .topnav nav { display: none; }
+    .features-grid { grid-template-columns: repeat(2, 1fr); }
+    .footer-grid { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    h1 { font-size: 30px; }
+    h2 { font-size: 24px; }
+    .pricing-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; }
+    .features-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 24px; }
+    .trust-logos { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .compliance-inner { flex-direction: column; align-items: flex-start; }
+    .hero { padding: 48px 0 32px; }
+    .pricing-section, .features-section, .compare-section { padding: 48px 0; }
+  }
+  @media (max-width: 480px) {
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .hero-ctas { flex-direction: column; align-items: stretch; }
+    .trust-logos { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Top nav ===== -->
+<header class="topnav">
+  <div class="container topnav-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">C</span>
+      Cortex
+    </a>
+    <nav>
+      <a href="#">Product</a>
+      <a href="#">Solutions</a>
+      <a href="#" class="active">Pricing</a>
+      <a href="#">Docs</a>
+      <a href="#">Changelog</a>
+    </nav>
+    <div class="topnav-actions">
+      <a class="signin" href="#">Sign in</a>
+      <a class="btn btn-primary" href="#">Start free trial</a>
+    </div>
+  </div>
+</header>
+
+<!-- ===== Breadcrumb ===== -->
+<div class="breadcrumb">
+  <div class="container breadcrumb-inner">
+    <a href="#">Home</a>
+    <span class="sep">/</span>
+    <span class="current">Pricing</span>
+  </div>
+</div>
+
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <div class="container">
+    <div class="eyebrow">Pricing</div>
+    <h1>Plans built for teams that ship at scale</h1>
+    <p class="lead">Transparent per-seat pricing, annual and monthly billing, and SOC 2 Type II compliance on every plan. Start with a 14-day trial — no card required.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary btn-lg" href="#">Start free trial</a>
+      <a class="btn btn-ghost btn-lg" href="#">Talk to sales</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Trust row ===== -->
+<section class="trust-row">
+  <div class="container">
+    <div class="trust-label">Trusted by data and engineering teams at</div>
+    <div class="trust-logos">
+      <span class="logo">Acuity</span>
+      <span class="logo script">Meridian</span>
+      <span class="logo">Northbeam</span>
+      <span class="logo tracked">vantage</span>
+      <span class="logo mono">quartz.io</span>
+      <span class="logo">Halcyon</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Pricing ===== -->
+<section class="pricing-section">
+  <div class="container">
+    <div class="pricing-header">
+      <div class="eyebrow">Choose your plan</div>
+      <h2>Simple, scalable pricing</h2>
+      <p>Annual plans save 20% versus monthly. All plans include unlimited workspaces, audit logs, and SSO add-ons.</p>
+      <div class="pricing-toggle">
+        <span class="on">Annual</span>
+        <span>Monthly</span>
+      </div>
+    </div>
+
+    <div class="pricing-grid">
+
+      <!-- Starter -->
+      <div class="tier">
+        <div class="tier-name">Starter</div>
+        <div class="tier-desc">For small teams getting started with AI workflows.</div>
+        <div class="price tnum">$12<span class="unit">/seat/mo</span></div>
+        <div class="cadence">per user/month, billed annually</div>
+        <ul class="features-mini">
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Up to 5 users
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            10,000 API calls / mo
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Email support, 48h response
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Basic analytics
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Community Slack access
+          </li>
+        </ul>
+        <a class="btn btn-ghost btn-lg" href="#">Start free trial</a>
+      </div>
+
+      <!-- Professional (recommended) -->
+      <div class="tier recommended">
+        <div class="badge">Most popular</div>
+        <div class="tier-name">Professional</div>
+        <div class="tier-desc">For growing teams that need power, scale, and security.</div>
+        <div class="price tnum">$49<span class="unit">/seat/mo</span></div>
+        <div class="cadence">per user/month, billed annually</div>
+        <ul class="features-mini">
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Unlimited users
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            1M API calls / mo
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Priority support, 4h SLA
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Advanced analytics + custom reports
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            SSO (SAML, OIDC, Google)
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Audit logs (90-day retention)
+          </li>
+        </ul>
+        <a class="btn btn-primary btn-lg" href="#">Start free trial</a>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="tier">
+        <div class="tier-name">Enterprise</div>
+        <div class="tier-desc">For organizations with custom infrastructure needs.</div>
+        <div class="price tnum">Custom</div>
+        <div class="cadence">tailored to your team and scale</div>
+        <ul class="features-mini">
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Everything in Professional
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Dedicated CSM and solutions engineer
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Custom data residency (US, EU, APAC)
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            Custom SLA and uptime guarantees
+          </li>
+          <li>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg>
+            On-prem and air-gapped deployment
+          </li>
+        </ul>
+        <a class="btn btn-ghost btn-lg" href="#">Contact sales</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== Features section ===== -->
+<section class="features-section">
+  <div class="container">
+    <div class="features-head">
+      <div class="eyebrow">What's included</div>
+      <h2>Built for production, audited for enterprise</h2>
+      <p>Every plan ships with the controls, observability, and support required by IT and security teams.</p>
+    </div>
+
+    <!-- KPI strip -->
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value tnum">99.99%</div>
+        <div class="stat-label">uptime SLA</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value tnum">12 ms</div>
+        <div class="stat-label">p99 latency</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value tnum">10M+</div>
+        <div class="stat-label">events / day</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value tnum">14</div>
+        <div class="stat-label">global regions</div>
+      </div>
+    </div>
+
+    <!-- Feature grid -->
+    <div class="features-grid">
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 1.5l5.5 2v4c0 3.5-2.5 6-5.5 7-3-1-5.5-3.5-5.5-7v-4L8 1.5z"/>
+          </svg>
+        </div>
+        <h4>Enterprise security</h4>
+        <p>SOC 2 Type II audited, ISO 27001 certified, GDPR compliant. Quarterly penetration tests.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="12" height="10" rx="1"/>
+            <path d="M2 6h12M6 6v7"/>
+          </svg>
+        </div>
+        <h4>Built-in observability</h4>
+        <p>Distributed tracing, structured logs, and metrics on every request. OpenTelemetry native.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="6"/>
+            <path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/>
+          </svg>
+        </div>
+        <h4>Global edge network</h4>
+        <p>Deploy to 14 regions across NA, EU, and APAC. Choose data residency per environment.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 7a3 3 0 1 1 6 0M2 14a6 6 0 0 1 12 0"/>
+          </svg>
+        </div>
+        <h4>Role-based access</h4>
+        <p>Granular RBAC, SSO with SAML and OIDC, SCIM provisioning, audit logging out of the box.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 8h4M10 8h4M5 4l3 4-3 4M11 4l-3 4 3 4"/>
+          </svg>
+        </div>
+        <h4>Native integrations</h4>
+        <p>Plug into Snowflake, Databricks, Postgres, Kafka, dbt, and 60+ tools your team already runs.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4l-3 4 3 4M11 4l3 4-3 4M9 3l-2 10"/>
+          </svg>
+        </div>
+        <h4>Versioned APIs</h4>
+        <p>Stable, versioned REST and gRPC APIs. Webhooks for every event. SDKs in 8 languages.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== Comparison table ===== -->
+<section class="compare-section">
+  <div class="container">
+    <div class="compare-head">
+      <div class="eyebrow">Compare features</div>
+      <h2>Pick the plan that fits</h2>
+      <p>A side-by-side breakdown of what's included across Starter, Professional, and Enterprise.</p>
+    </div>
+
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Starter</th>
+          <th>Professional</th>
+          <th>Enterprise</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Users</td>
+          <td class="tnum">Up to 5</td>
+          <td class="tnum">Unlimited</td>
+          <td class="tnum">Unlimited</td>
+        </tr>
+        <tr>
+          <td>API calls / month</td>
+          <td class="tnum">10,000</td>
+          <td class="tnum">1,000,000</td>
+          <td class="tnum">Custom</td>
+        </tr>
+        <tr>
+          <td>SSO (SAML, OIDC)</td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="check"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg></span></td>
+          <td><span class="check"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg></span></td>
+        </tr>
+        <tr>
+          <td>Audit log retention</td>
+          <td class="tnum">7 days</td>
+          <td class="tnum">90 days</td>
+          <td class="tnum">Custom</td>
+        </tr>
+        <tr>
+          <td>Support response</td>
+          <td class="tnum">48h email</td>
+          <td class="tnum">4h SLA</td>
+          <td class="tnum">Dedicated CSM</td>
+        </tr>
+        <tr>
+          <td>Custom data residency</td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="check"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg></span></td>
+        </tr>
+        <tr>
+          <td>On-prem deployment</td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="check"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg></span></td>
+        </tr>
+        <tr>
+          <td>Uptime SLA</td>
+          <td class="tnum">99.9%</td>
+          <td class="tnum">99.99%</td>
+          <td class="tnum">Custom</td>
+        </tr>
+        <tr>
+          <td>Air-gapped deployment</td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="dash">&mdash;</span></td>
+          <td><span class="check"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5L5.5 9.5L2.5 6.5"/></svg></span> <span class="badge-mini">Beta</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== Compliance ===== -->
+<section class="compliance-section">
+  <div class="container compliance-inner">
+    <div class="compliance-copy">
+      <div class="eyebrow">Compliance</div>
+      <h3>Audited, certified, and continuously monitored</h3>
+      <p>Independent third-party audits, full documentation, and a live trust portal updated quarterly.</p>
+    </div>
+    <div class="compliance-badges">
+      <span class="compliance-tag">SOC 2 Type II</span>
+      <span class="compliance-tag">ISO 27001</span>
+      <span class="compliance-tag">GDPR</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#">
+          <span class="brand-mark">C</span>
+          Cortex
+        </a>
+        <p>AI operations platform for engineering and data teams running in production at scale.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <a href="#">Features</a>
+        <a href="#">Pricing</a>
+        <a href="#">Changelog</a>
+        <a href="#">Status</a>
+        <a href="#">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h5>Solutions</h5>
+        <a href="#">Engineering</a>
+        <a href="#">Data teams</a>
+        <a href="#">IT operations</a>
+        <a href="#">Customer success</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About</a>
+        <a href="#">Customers</a>
+        <a href="#">Careers</a>
+        <a href="#">Press</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h5>Legal</h5>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Security</a>
+        <a href="#">DPA</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>© 2025 Cortex, Inc. All rights reserved.</div>
+      <div class="footer-status">
+        <span class="dot"></span>
+        All systems operational
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
