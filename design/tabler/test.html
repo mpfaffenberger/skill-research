@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cortex — AI analytics that turn data into decisions</title>
+<meta name="description" content="Cortex is the AI analytics platform for modern teams. Forecast revenue, detect anomalies, and surface insights automatically." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          page: '#f8fafc',
+          surface: '#ffffff',
+          'surface-sub': '#f1f5f9',
+          ink: '#0f172a',
+          'ink-mute': '#475569',
+          'ink-hint': '#64748b',
+          'ink-disabled': '#94a3b8',
+          hairline: '#e2e8f0',
+          rule: '#cbd5e1',
+          tabler: '#206bc4',
+          'tabler-hover': '#1a569d',
+          'tabler-active': '#1a4f89',
+          'tabler-soft': '#dbe7f4',
+          success: '#2fb344',
+          danger: '#d63939',
+          info: '#4f46e5',
+          warn: '#d63384',
+          yellow: '#f59f00',
+        },
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        },
+        fontSize: {
+          'h1': ['36px', { lineHeight: '44px', fontWeight: '700' }],
+          'h2': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+          'h3': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+          'h4': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+          'h5': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+          'body': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+          'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        },
+        boxShadow: {
+          'sm': '0 1px 2px 0 rgba(15, 23, 42, 0.05)',
+          'md': '0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05)',
+          'lg': '0 10px 15px -3px rgba(15, 23, 42, 0.10), 0 4px 6px -4px rgba(15, 23, 42, 0.05)',
+        },
+      },
+    },
+  }
+</script>
+
+<style>
+  /* Base — Inter 14/20 line-height 1.5, slate-900 ink */
+  html, body { background: #f8fafc; color: #0f172a; }
+  body { font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+  /* Tabler signature: small radii. Default is 4px. Cards can be 6px (rounded-md). */
+  .t-radius       { border-radius: 4px; }
+  .t-radius-md   { border-radius: 6px; }
+  .t-radius-full { border-radius: 999px; }
+
+  /* Hairlines */
+  .t-hairline { border: 1px solid #e2e8f0; }
+  .t-rule     { border-color: #cbd5e1; }
+
+  /* Subtle shadows */
+  .t-shadow-card    { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
+  .t-shadow-hover   { box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05); }
+  .t-shadow-strong  { box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.10), 0 4px 6px -4px rgba(15, 23, 42, 0.05); }
+
+  /* Buttons */
+  .t-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; font-size: 14px; font-weight: 500; border-radius: 4px; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+  .t-btn-lg { height: 44px; padding: 0 20px; }
+  .t-btn-primary  { background: #206bc4; color: #fff; }
+  .t-btn-primary:hover  { background: #1a569d; }
+  .t-btn-primary:active { background: #1a4f89; }
+  .t-btn-outline  { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+  .t-btn-outline:hover { border-color: #94a3b8; }
+  .t-btn-ghost    { background: transparent; color: #206bc4; }
+  .t-btn-ghost:hover { background: #f1f5f9; }
+
+  /* Inputs */
+  .t-input { height: 36px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; color: #0f172a; background: #fff; outline: none; transition: border-color .12s, box-shadow .12s; }
+  .t-input:focus { border-color: #206bc4; box-shadow: 0 0 0 2px rgba(32, 107, 196, 0.18); }
+
+  /* Badges */
+  .t-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 12px; font-weight: 500; border-radius: 4px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; }
+  .t-badge-blue { background: #dbe7f4; color: #1a569d; border-color: #dbe7f4; }
+  .t-badge-success { background: #dcfce7; color: #166534; border-color: #dcfce7; }
+  .t-badge-pill { border-radius: 999px; }
+
+  /* Tabular numerals for stats and prices */
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  /* Recommended card */
+  .t-rec { border: 2px solid #206bc4; box-shadow: none; }
+
+  /* Marketing stripe for hero dashboard mockup */
+  .t-mock { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(15, 23, 42, .10), 0 4px 6px -4px rgba(15, 23, 42, .05); }
+  .t-mock-grid { background-image: linear-gradient(#f1f5f9 1px, transparent 1px), linear-gradient(90deg, #f1f5f9 1px, transparent 1px); background-size: 24px 24px; }
+
+  /* Tracked section rhythm: py-12 mobile, py-20 desktop (per SKILL) */
+  .t-section { padding-top: 48px; padding-bottom: 48px; }
+  @media (min-width: 768px) { .t-section { padding-top: 80px; padding-bottom: 80px; } }
+
+  /* Page padding per SKILL: px-4 mobile / px-6 tablet / px-8 desktop */
+  .t-pad-x { padding-left: 16px; padding-right: 16px; }
+  @media (min-width: 768px) { .t-pad-x { padding-left: 24px; padding-right: 24px; } }
+  @media (min-width: 1024px) { .t-pad-x { padding-left: 32px; padding-right: 32px; } }
+
+  /* Container max width 1280 */
+  .t-container { max-width: 1280px; margin: 0 auto; }
+
+  /* Small caps style for "trust" badges in mock */
+  .t-kbd { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; padding: 1px 4px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc; color: #475569; }
+
+  /* Subtle divider used in nav active state */
+  .t-nav-active { color: #0f172a; position: relative; }
+  .t-nav-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -19px; height: 2px; background: #206bc4; }
+
+  /* Focus ring */
+  a:focus-visible, button:focus-visible { outline: 2px solid #206bc4; outline-offset: 2px; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+<!-- =====================================================
+     STICKY NAV — 60px tall, white, hairline bottom border
+     ===================================================== -->
+<header class="sticky top-0 z-50 bg-white border-b border-hairline">
+  <div class="t-container t-pad-x flex items-center justify-between" style="height:60px">
+    <div class="flex items-center gap-10">
+      <a href="#" class="flex items-center gap-2 font-semibold text-ink" style="font-size:16px">
+        <span class="t-radius flex items-center justify-center text-white font-bold" style="width:22px;height:22px;background:#206bc4;font-size:12px">C</span>
+        Cortex
+      </a>
+      <nav class="hidden md:flex items-center gap-7 text-[14px] font-medium">
+        <a href="#product"   class="text-ink-mute hover:text-ink">Product</a>
+        <a href="#solutions" class="text-ink-mute hover:text-ink">Solutions</a>
+        <a href="#pricing"   class="t-nav-active">Pricing</a>
+        <a href="#docs"      class="text-ink-mute hover:text-ink">Docs</a>
+        <a href="#changelog" class="text-ink-mute hover:text-ink">Changelog</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="#signin" class="hidden sm:inline-flex t-btn t-btn-ghost">Sign in</a>
+      <a href="#start"   class="t-btn t-btn-primary">Get started</a>
+    </div>
+  </div>
+</header>
+
+<!-- =====================================================
+     HERO — text-left, dashboard-right; stacks on mobile
+     ===================================================== -->
+<section class="bg-page">
+  <div class="t-container t-pad-x t-section grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+    <div class="lg:col-span-6 order-2 lg:order-1">
+      <!-- Eyebrow tag — small blue badge, NOT a pill -->
+      <span class="t-badge t-badge-blue mb-5">New · Forecast v2 with confidence intervals</span>
+
+      <h1 class="text-[36px] leading-[44px] font-bold text-ink tracking-tight">
+        AI analytics that turn data into decisions.
+      </h1>
+
+      <p class="mt-5 text-[16px] text-ink-mute max-w-[520px]">
+        Cortex plugs into your warehouse, detects anomalies, and forecasts revenue —
+        so your team stops firefighting dashboards and starts answering questions.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="#start" class="t-btn t-btn-primary t-btn-lg">Start free trial</a>
+        <a href="#demo"  class="t-btn t-btn-outline t-btn-lg">Watch a 2-min demo</a>
+      </div>
+
+      <p class="mt-5 text-caption text-ink-hint">
+        Free for 14 days. No credit card. SOC 2 &amp; GDPR compliant.
+      </p>
+    </div>
+
+    <!-- Dashboard mockup -->
+    <div class="lg:col-span-6 order-1 lg:order-2">
+      <div class="t-mock overflow-hidden">
+        <!-- Window chrome -->
+        <div class="flex items-center gap-2 px-4 h-9 border-b border-hairline bg-surface-sub">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:#fda4af"></span>
+          <span class="w-2.5 h-2.5 rounded-full" style="background:#fcd34d"></span>
+          <span class="w-2.5 h-2.5 rounded-full" style="background:#86efac"></span>
+          <span class="ml-3 text-caption text-ink-hint font-mono">cortex.app / workspaces / acme</span>
+        </div>
+
+        <div class="grid grid-cols-12 min-h-[360px]">
+          <!-- Sidebar -->
+          <aside class="col-span-3 border-r border-hairline bg-surface-sub p-3 hidden sm:block">
+            <div class="text-caption text-ink-hint uppercase tracking-wider mb-2 px-2">Workspace</div>
+            <nav class="space-y-1 text-[13px]">
+              <a class="flex items-center gap-2 px-2 py-1.5 rounded text-ink font-medium" style="background:#fff;border:1px solid #e2e8f0">
+                <span class="w-1.5 h-1.5 t-radius" style="background:#206bc4"></span> Overview
+              </a>
+              <a class="flex items-center gap-2 px-2 py-1.5 text-ink-mute hover:bg-white">Forecasts</a>
+              <a class="flex items-center gap-2 px-2 py-1.5 text-ink-mute hover:bg-white">Anomalies</a>
+              <a class="flex items-center gap-2 px-2 py-1.5 text-ink-mute hover:bg-white">Pipelines</a>
+              <a class="flex items-center gap-2 px-2 py-1.5 text-ink-mute hover:bg-white">Models</a>
+              <a class="flex items-center gap-2 px-2 py-1.5 text-ink-mute hover:bg-white">Settings</a>
+            </nav>
+            <div class="mt-6 text-caption text-ink-hint uppercase tracking-wider mb-2 px-2">Recent</div>
+            <div class="space-y-1 text-[13px]">
+              <div class="px-2 py-1.5 text-ink-mute">Q4 revenue forecast</div>
+              <div class="px-2 py-1.5 text-ink-mute">API usage spike</div>
+              <div class="px-2 py-1.5 text-ink-mute">Churn dashboard</div>
+            </div>
+          </aside>
+
+          <!-- Main canvas -->
+          <div class="col-span-12 sm:col-span-9 p-4">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <div class="text-caption text-ink-hint">Overview</div>
+                <div class="text-[15px] font-semibold text-ink">Revenue forecast</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="t-badge t-badge-success">All systems operational</span>
+                <button class="t-btn t-btn-outline" style="height:30px;padding:0 10px;font-size:13px">Export</button>
+              </div>
+            </div>
+
+            <!-- KPI strip -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+              <div class="t-hairline t-radius p-3">
+                <div class="text-caption text-ink-hint">MRR</div>
+                <div class="tnum font-semibold text-ink" style="font-size:18px;line-height:24px">$128.4k</div>
+                <div class="text-caption" style="color:#166534">+12.4%</div>
+              </div>
+              <div class="t-hairline t-radius p-3">
+                <div class="text-caption text-ink-hint">Forecast (30d)</div>
+                <div class="tnum font-semibold text-ink" style="font-size:18px;line-height:24px">$144.1k</div>
+                <div class="text-caption text-ink-hint">CI 95%</div>
+              </div>
+              <div class="t-hairline t-radius p-3">
+                <div class="text-caption text-ink-hint">Churn</div>
+                <div class="tnum font-semibold text-ink" style="font-size:18px;line-height:24px">1.8%</div>
+                <div class="text-caption" style="color:#166534">−0.3%</div>
+              </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="t-hairline t-radius p-3 mb-3">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-[13px] font-medium text-ink">Revenue · last 30 days</div>
+                <div class="text-caption text-ink-hint">USD</div>
+              </div>
+              <div class="relative h-28 t-mock-grid">
+                <!-- Bars (CSS) -->
+                <div class="absolute bottom-0 left-0 right-0 flex items-end gap-[3px] px-2">
+                  <!-- 24 bars, varying heights -->
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:35%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:42%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:38%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:50%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:45%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:55%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:48%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:60%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:58%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:65%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:62%"></div>
+                  <div class="flex-1 t-radius" style="background:#206bc4;height:78%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:68%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:72%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:80%"></div>
+                  <div class="flex-1 t-radius" style="background:#206bc4;height:90%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:75%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:82%"></div>
+                  <div class="flex-1 t-radius" style="background:#206bc4;height:95%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:70%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:85%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:88%"></div>
+                  <div class="flex-1 t-radius" style="background:#206bc4;height:100%"></div>
+                  <div class="flex-1 t-radius" style="background:#cbd5e1;height:78%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Log -->
+            <div class="t-hairline t-radius overflow-hidden">
+              <div class="px-3 py-2 text-caption text-ink-hint uppercase tracking-wider border-b border-hairline bg-surface-sub">Activity</div>
+              <div class="px-3 py-2 text-[13px] flex items-center justify-between border-b border-hairline">
+                <span><span class="t-badge t-badge-blue mr-2">anomaly</span>API latency spike — region us-east-1</span>
+                <span class="text-ink-hint">2m</span>
+              </div>
+              <div class="px-3 py-2 text-[13px] flex items-center justify-between border-b border-hairline">
+                <span><span class="t-badge mr-2">forecast</span>Q4 model retrained</span>
+                <span class="text-ink-hint">14m</span>
+              </div>
+              <div class="px-3 py-2 text-[13px] flex items-center justify-between">
+                <span><span class="t-badge t-badge-success mr-2">sync</span>Snowflake warehouse connected</span>
+                <span class="text-ink-hint">1h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     TRUST BAR — 5-6 monochrome logos, single row
+     ===================================================== -->
+<section class="border-y border-hairline bg-white">
+  <div class="t-container t-pad-x py-10">
+    <p class="text-center text-caption text-ink-hint uppercase tracking-wider mb-6">
+      Trusted by data teams at
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-ink-disabled">
+      <!-- Monochrome "logos" — text marks -->
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Stripe</span>
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Linear</span>
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Vercel</span>
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Notion</span>
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Slack</span>
+      <span class="font-bold text-[18px] tracking-tight" style="font-family:'Inter';letter-spacing:-.5px">Shopify</span>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     PRICING — heading + 3 cards; middle is RECOMMENDED
+     ===================================================== -->
+<section id="pricing" class="bg-page">
+  <div class="t-container t-pad-x t-section">
+    <div class="text-center mb-12">
+      <span class="t-badge t-badge-blue mb-4">Pricing</span>
+      <h2 class="text-[28px] leading-[36px] font-semibold text-ink">Simple, predictable pricing</h2>
+      <p class="mt-3 text-ink-mute max-w-[560px] mx-auto">
+        Start free. Upgrade when Cortex starts paying for itself.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-[1100px] mx-auto">
+
+      <!-- Starter -->
+      <article class="bg-white t-hairline t-radius-md t-shadow-card p-6 flex flex-col">
+        <header>
+          <h3 class="text-[18px] font-semibold text-ink">Starter</h3>
+          <p class="mt-1 text-caption text-ink-hint">For small teams getting started with forecasting.</p>
+        </header>
+
+        <div class="mt-5 flex items-baseline gap-1">
+          <span class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">$29</span>
+          <span class="text-ink-hint text-[13px]">/ month</span>
+        </div>
+        <p class="text-caption text-ink-hint mt-1">Billed monthly. Cancel anytime.</p>
+
+        <a href="#start-starter" class="t-btn t-btn-outline mt-6 w-full">Start free trial</a>
+
+        <ul class="mt-6 space-y-3 text-[14px] text-ink flex-1">
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Up to <span class="font-medium">5</span> dashboards</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><span class="font-medium">Daily</span> forecast refresh</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Slack &amp; email alerts</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Single warehouse connector</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Community support</span>
+          </li>
+        </ul>
+      </article>
+
+      <!-- Professional — RECOMMENDED -->
+      <article class="bg-white t-rec t-radius-md p-6 flex flex-col relative lg:-mt-2">
+        <!-- Small "Most popular" badge — NOT a pill -->
+        <div class="absolute -top-3 left-6">
+          <span class="t-badge t-badge-blue">Most popular</span>
+        </div>
+
+        <header>
+          <h3 class="text-[18px] font-semibold text-ink">Professional</h3>
+          <p class="mt-1 text-caption text-ink-hint">For growing teams running analytics in production.</p>
+        </header>
+
+        <div class="mt-5 flex items-baseline gap-1">
+          <span class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">$99</span>
+          <span class="text-ink-hint text-[13px]">/ month</span>
+        </div>
+        <p class="text-caption text-ink-hint mt-1">Per workspace. Annual billing available.</p>
+
+        <a href="#start-pro" class="t-btn t-btn-primary mt-6 w-full">Start free trial</a>
+
+        <ul class="mt-6 space-y-3 text-[14px] text-ink flex-1">
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><span class="font-medium">Unlimited</span> dashboards &amp; models</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><span class="font-medium">Hourly</span> forecast refresh</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Anomaly detection &amp; root-cause</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Multi-warehouse &amp; dbt sync</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>SOC 2 audit logs &amp; SSO</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Priority email support</span>
+          </li>
+        </ul>
+      </article>
+
+      <!-- Enterprise -->
+      <article class="bg-white t-hairline t-radius-md t-shadow-card p-6 flex flex-col">
+        <header>
+          <h3 class="text-[18px] font-semibold text-ink">Enterprise</h3>
+          <p class="mt-1 text-caption text-ink-hint">Custom rollouts with dedicated success engineering.</p>
+        </header>
+
+        <div class="mt-5 flex items-baseline gap-1">
+          <span class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">Custom</span>
+        </div>
+        <p class="text-caption text-ink-hint mt-1">Volume-based pricing. Annual contracts.</p>
+
+        <a href="#contact-sales" class="t-btn t-btn-outline mt-6 w-full">Talk to sales</a>
+
+        <ul class="mt-6 space-y-3 text-[14px] text-ink flex-1">
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Everything in Professional</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Custom data residency</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Dedicated VPC &amp; private link</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>99.99% SLA &amp; 24/7 on-call</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 text-tabler flex-shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Named CSM &amp; onboarding</span>
+          </li>
+        </ul>
+      </article>
+    </div>
+
+    <p class="text-center text-caption text-ink-hint mt-8">
+      All plans include unlimited viewers, REST API, and CSV export.
+      Need a non-profit or academic discount? <a href="#discount" class="text-tabler">Contact us</a>.
+    </p>
+  </div>
+</section>
+
+<!-- =====================================================
+     STATS — 3-4 numbers, tabular numerals
+     ===================================================== -->
+<section class="bg-white border-y border-hairline">
+  <div class="t-container t-pad-x t-section">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div>
+        <div class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">12k+</div>
+        <div class="mt-1 text-caption text-ink-hint uppercase tracking-wider">Active workspaces</div>
+      </div>
+      <div>
+        <div class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">99.99%</div>
+        <div class="mt-1 text-caption text-ink-hint uppercase tracking-wider">Forecast uptime</div>
+      </div>
+      <div>
+        <div class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">3.2B</div>
+        <div class="mt-1 text-caption text-ink-hint uppercase tracking-wider">Rows processed daily</div>
+      </div>
+      <div>
+        <div class="tnum font-bold text-ink" style="font-size:36px;line-height:44px">SOC 2</div>
+        <div class="mt-1 text-caption text-ink-hint uppercase tracking-wider">Type II compliant</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     FEATURE COMPARISON — quick "what's inside" table
+     ===================================================== -->
+<section class="bg-page">
+  <div class="t-container t-pad-x t-section">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <div class="lg:col-span-4">
+        <span class="t-badge t-badge-blue mb-4">Inside every plan</span>
+        <h2 class="text-[28px] leading-[36px] font-semibold text-ink">
+          Built for teams that hate dashboards.
+        </h2>
+        <p class="mt-4 text-ink-mute">
+          A short list of what you get day one — no matter which tier you pick.
+        </p>
+      </div>
+
+      <div class="lg:col-span-8">
+        <div class="bg-white t-hairline t-radius-md t-shadow-card overflow-hidden">
+          <table class="w-full text-[14px]">
+            <thead class="bg-surface-sub text-ink">
+              <tr class="border-b border-hairline">
+                <th class="text-left font-semibold px-4 py-3">Capability</th>
+                <th class="text-left font-semibold px-4 py-3 hidden sm:table-cell">Starter</th>
+                <th class="text-left font-semibold px-4 py-3 hidden sm:table-cell">Pro</th>
+                <th class="text-left font-semibold px-4 py-3 hidden sm:table-cell">Ent.</th>
+                <th class="text-left font-semibold px-4 py-3 sm:hidden">All plans</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-hairline">
+                <td class="px-4 py-3 font-medium">Forecasting models</td>
+                <td class="px-4 py-3 hidden sm:table-cell">3</td>
+                <td class="px-4 py-3 hidden sm:table-cell">25</td>
+                <td class="px-4 py-3 hidden sm:table-cell">Unlimited</td>
+                <td class="px-4 py-3 sm:hidden">Included</td>
+              </tr>
+              <tr class="border-b border-hairline" style="background:#f8fafc">
+                <td class="px-4 py-3 font-medium">Refresh cadence</td>
+                <td class="px-4 py-3 hidden sm:table-cell">Daily</td>
+                <td class="px-4 py-3 hidden sm:table-cell">Hourly</td>
+                <td class="px-4 py-3 hidden sm:table-cell">Real-time</td>
+                <td class="px-4 py-3 sm:hidden">Included</td>
+              </tr>
+              <tr class="border-b border-hairline">
+                <td class="px-4 py-3 font-medium">Anomaly detection</td>
+                <td class="px-4 py-3 hidden sm:table-cell">—</td>
+                <td class="px-4 py-3 hidden sm:table-cell"><span class="t-badge t-badge-success t-badge-pill">Yes</span></td>
+                <td class="px-4 py-3 hidden sm:table-cell"><span class="t-badge t-badge-success t-badge-pill">Yes</span></td>
+                <td class="px-4 py-3 sm:hidden">Included</td>
+              </tr>
+              <tr class="border-b border-hairline" style="background:#f8fafc">
+                <td class="px-4 py-3 font-medium">SSO &amp; audit logs</td>
+                <td class="px-4 py-3 hidden sm:table-cell">—</td>
+                <td class="px-4 py-3 hidden sm:table-cell"><span class="t-badge t-badge-success t-badge-pill">Yes</span></td>
+                <td class="px-4 py-3 hidden sm:table-cell"><span class="t-badge t-badge-success t-badge-pill">Yes</span></td>
+                <td class="px-4 py-3 sm:hidden">Included</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-medium">Dedicated VPC</td>
+                <td class="px-4 py-3 hidden sm:table-cell">—</td>
+                <td class="px-4 py-3 hidden sm:table-cell">—</td>
+                <td class="px-4 py-3 hidden sm:table-cell"><span class="t-badge t-badge-success t-badge-pill">Yes</span></td>
+                <td class="px-4 py-3 sm:hidden">Included</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-caption text-ink-hint mt-4">
+          Full feature comparison is available on the <a href="#docs" class="text-tabler">docs site</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     FAQ
+     ===================================================== -->
+<section class="bg-white border-t border-hairline">
+  <div class="t-container t-pad-x t-section max-w-[820px]">
+    <div class="text-center mb-10">
+      <span class="t-badge t-badge-blue mb-4">FAQ</span>
+      <h2 class="text-[28px] leading-[36px] font-semibold text-ink">Questions, answered.</h2>
+    </div>
+
+    <div class="space-y-3">
+      <details class="t-hairline t-radius-md bg-white group">
+        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 text-[15px] font-semibold text-ink">
+          How does the 14-day free trial work?
+          <svg class="w-4 h-4 text-ink-hint transition-transform group-open:rotate-180" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-ink-mute">
+          Sign up, connect a data source, and you have full access to Pro features for 14 days.
+          No credit card required. When the trial ends you'll be moved to the free Starter plan
+          unless you choose to upgrade.
+        </div>
+      </details>
+
+      <details class="t-hairline t-radius-md bg-white group">
+        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 text-[15px] font-semibold text-ink">
+          Which data sources does Cortex support?
+          <svg class="w-4 h-4 text-ink-hint transition-transform group-open:rotate-180" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-ink-mute">
+          Snowflake, BigQuery, Databricks, Postgres, MySQL, and any source with a JDBC or
+          REST API. We also have native sync for Stripe, HubSpot, Salesforce, and Segment.
+        </div>
+      </details>
+
+      <details class="t-hairline t-radius-md bg-white group">
+        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 text-[15px] font-semibold text-ink">
+          Can I export my data and models?
+          <svg class="w-4 h-4 text-ink-hint transition-transform group-open:rotate-180" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-ink-mute">
+          Yes. Every plan includes CSV export, and the Pro plan adds the JSON &amp; Parquet REST API.
+          Enterprise plans can stream directly to your warehouse via reverse ETL.
+        </div>
+      </details>
+
+      <details class="t-hairline t-radius-md bg-white group">
+        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 text-[15px] font-semibold text-ink">
+          Is Cortex SOC 2 and GDPR compliant?
+          <svg class="w-4 h-4 text-ink-hint transition-transform group-open:rotate-180" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-ink-mute">
+          Yes. Cortex is SOC 2 Type II and ISO 27001 certified, and fully GDPR compliant.
+          We're happy to sign a DPA before you onboard.
+        </div>
+      </details>
+
+      <details class="t-hairline t-radius-md bg-white group">
+        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 text-[15px] font-semibold text-ink">
+          How is Cortex different from a BI tool?
+          <svg class="w-4 h-4 text-ink-hint transition-transform group-open:rotate-180" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-ink-mute">
+          BI tools let you build dashboards. Cortex builds the dashboards for you — and tells
+          you when something matters, before you have to ask. It's analytics with an opinion.
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     FOOTER CTA BAND + SITEMAP
+     ===================================================== -->
+<section class="bg-[#1e293b] text-white">
+  <!-- Dark CTA band -->
+  <div class="border-b border-white/10">
+    <div class="t-container t-pad-x py-14 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+      <div class="md:col-span-8">
+        <h2 class="text-[28px] leading-[36px] font-semibold">Ready to get started?</h2>
+        <p class="mt-2 text-white/70 max-w-[560px]">
+          Spin up a workspace in under 60 seconds. No credit card required.
+        </p>
+      </div>
+      <div class="md:col-span-4 flex flex-wrap gap-3 md:justify-end">
+        <a href="#start" class="t-btn t-btn-primary t-btn-lg">Start free trial</a>
+        <a href="#sales" class="t-btn t-btn-outline t-btn-lg" style="background:transparent;color:#fff;border-color:#475569">Talk to sales</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sitemap -->
+  <footer class="t-container t-pad-x py-14">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-8">
+      <div class="col-span-2 md:col-span-1">
+        <a href="#" class="flex items-center gap-2 font-semibold text-white" style="font-size:16px">
+          <span class="t-radius flex items-center justify-center text-white font-bold" style="width:22px;height:22px;background:#206bc4;font-size:12px">C</span>
+          Cortex
+        </a>
+        <p class="mt-3 text-caption text-white/60 max-w-[200px]">
+          AI analytics for teams that would rather ship than dashboard.
+        </p>
+        <span class="t-badge t-badge-success mt-4">
+          <span class="w-1.5 h-1.5 rounded-full mr-1.5" style="background:#16a34a"></span>
+          All systems operational
+        </span>
+      </div>
+
+      <div>
+        <div class="text-caption text-white/50 uppercase tracking-wider mb-3">Product</div>
+        <ul class="space-y-2 text-[14px]">
+          <li><a href="#" class="text-white/80 hover:text-white">Forecasts</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Anomalies</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Pipelines</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Models</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Pricing</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="text-caption text-white/50 uppercase tracking-wider mb-3">Solutions</div>
+        <ul class="space-y-2 text-[14px]">
+          <li><a href="#" class="text-white/80 hover:text-white">Finance</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Revenue ops</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Growth</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Engineering</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="text-caption text-white/50 uppercase tracking-wider mb-3">Resources</div>
+        <ul class="space-y-2 text-[14px]">
+          <li><a href="#" class="text-white/80 hover:text-white">Docs</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">API reference</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Changelog</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Blog</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Status</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="text-caption text-white/50 uppercase tracking-wider mb-3">Company</div>
+        <ul class="space-y-2 text-[14px]">
+          <li><a href="#" class="text-white/80 hover:text-white">About</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Customers</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Careers</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Security</a></li>
+          <li><a href="#" class="text-white/80 hover:text-white">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-caption text-white/50">
+      <div>© 2025 Cortex Analytics, Inc. All rights reserved.</div>
+      <div class="flex items-center gap-4">
+        <a href="#" class="hover:text-white">Privacy</a>
+        <a href="#" class="hover:text-white">Terms</a>
+        <a href="#" class="hover:text-white">DPA</a>
+        <a href="#" class="hover:text-white">Cookie settings</a>
+      </div>
+    </div>
+  </footer>
+</section>
+
+</body>
+</html>

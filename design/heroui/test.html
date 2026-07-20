@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pulse — Forecasting intelligence for B2B SaaS</title>
+<meta name="description" content="Pulse unifies CRM, product, and conversation data — then flags pipeline risk before the quarter slips. Built for revenue teams who plan in numbers, not narratives." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  /* ── HeroUI design tokens ─────────────────────────────── */
+  --bg:        #FFFFFF;
+  --bg-alt:    #FAFAFA;
+  --fg:        #111827;        /* gray-900 */
+  --fg-muted:  #6B7280;        /* gray-500 */
+  --fg-sub:    #9CA3AF;        /* gray-400 */
+  --border:    #E5E7EB;        /* gray-200 */
+  --border-2:  #D1D5DB;        /* gray-300 */
+
+  --accent:        #7828C8;    /* HeroUI purple (signature) */
+  --accent-hover:  #6421A8;
+  --accent-tint:   #F3E8FF;    /* purple-100 surface */
+  --accent-soft:   rgba(120,40,200,0.10);
+  --accent-fg:     #FFFFFF;
+
+  --maxw: 1280px;
+  --pad:  clamp(20px, 4vw, 48px);
+
+  --t-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --t-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* HeroUI's signature corners: lg=16px on cards, md=8px on buttons */
+  --r-sm:   6px;
+  --r-md:   8px;
+  --r-lg:   16px;       /* cards, hero mockup */
+  --r-pill: 999px;
+
+  /* Soft shadows, lightly tinted with the accent */
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.04);
+  --shadow:    0 1px 3px 0 rgba(0,0,0,0.04), 0 1px 2px -1px rgba(0,0,0,0.04);
+  --shadow-md: 0 6px 14px -2px rgba(120,40,200,0.10), 0 4px 8px -2px rgba(0,0,0,0.04);
+  --shadow-lg: 0 24px 48px -16px rgba(120,40,200,0.18), 0 8px 16px -8px rgba(0,0,0,0.06);
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+html{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+body{
+  font-family: var(--t-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg);
+  background: var(--bg);
+  font-feature-settings: "ss01","cv11";
+}
+.tabular{ font-variant-numeric: tabular-nums; }
+a{ color:inherit; text-decoration:none; }
+img{ max-width:100%; display:block; }
+button{ font-family:inherit; cursor:pointer; }
+
+.container{
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding-left: var(--pad);
+  padding-right: var(--pad);
+}
+
+/* ───────── Nav ───────── */
+.nav-wrap{
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.nav{
+  display: flex; align-items: center; justify-content: space-between;
+  height: 68px;
+}
+.brand{
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 16px; letter-spacing: -0.01em;
+}
+.brand-mark{
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7828C8 0%, #B46BE0 100%);
+  display: grid; place-items: center;
+  color: white;
+  font-weight: 700; font-size: 14px;
+  box-shadow: 0 2px 6px -1px rgba(120,40,200,0.35);
+}
+.nav-links{
+  display: flex; align-items: center; gap: 32px;
+}
+.nav-links a{
+  font-size: 14px; font-weight: 500; color: var(--fg-muted);
+  transition: color .15s;
+}
+.nav-links a:hover{ color: var(--fg); }
+.nav-links a.active{ color: var(--fg); }
+.nav-actions{
+  display: flex; align-items: center; gap: 14px;
+}
+.link-quiet{
+  font-size: 14px; font-weight: 500; color: var(--fg-muted);
+  transition: color .15s;
+}
+.link-quiet:hover{ color: var(--fg); }
+
+/* ───────── Buttons ───────── */
+.btn{
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-md);              /* md (8px) — HeroUI default for buttons */
+  font-size: 14px; font-weight: 500;
+  line-height: 1;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s, transform .05s;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  gap: 8px;
+}
+.btn:active{ transform: translateY(0.5px); }
+
+.btn-primary{
+  background: var(--fg);
+  color: white;
+}
+.btn-primary:hover{ background: #1F2937; }
+
+.btn-accent{
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 2px 8px -2px rgba(120,40,200,0.40);
+}
+.btn-accent:hover{ background: var(--accent-hover); }
+
+.btn-outline{
+  background: white;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.btn-outline:hover{ border-color: var(--border-2); background: var(--bg-alt); }
+
+.btn-ghost{
+  background: transparent;
+  color: var(--fg);
+}
+.btn-ghost:hover{ background: var(--accent-soft); color: var(--accent); }
+
+.btn-lg{
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+/* ───────── Hero ───────── */
+.hero{
+  padding: 104px 0 88px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(120,40,200,0.07), transparent 60%),
+    radial-gradient(600px 400px at -10% 90%, rgba(120,40,200,0.04), transparent 60%);
+}
+.hero-grid{
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 72px;
+  align-items: center;
+}
+
+/* Mono eyebrow — HeroUI often uses mono for technical/eyebrow text */
+.eyebrow{
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px 5px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-family: var(--t-mono);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+.eyebrow .dot{
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(120,40,200,0.18);
+}
+
+.hero h1{
+  font-size: clamp(40px, 5.2vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-weight: 700;                                 /* HeroUI display weight */
+  margin: 0 0 20px;
+  color: var(--fg);
+}
+.hero h1 em{
+  font-style: italic;
+  font-weight: 700;
+  color: var(--accent);                              /* italic accent on one word */
+}
+.hero-sub{
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+  max-width: 540px;
+  margin: 0 0 32px;
+}
+.hero-cta{
+  display: flex; align-items: center; gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-cta .meta{
+  font-family: var(--t-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  letter-spacing: 0;
+}
+.hero-cta .meta .check{
+  display: inline-block;
+  width: 12px; height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: #10B981;
+}
+
+/* Hero product mockup */
+.mockup{
+  position: relative;
+  border-radius: var(--r-lg);                        /* lg (16px) on cards */
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);                      /* softly tinted with accent */
+  overflow: hidden;
+  transform: rotate(-0.4deg);
+}
+.mockup::before{
+  /* a faint accent halo */
+  content: "";
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(120,40,200,0.06), transparent 40%);
+  pointer-events: none;
+}
+.mockup-head{
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+.mockup-dots{
+  display: flex; gap: 6px;
+}
+.mockup-dots span{
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #E5E7EB;
+}
+.mockup-tabs{
+  display: flex; gap: 4px;
+  margin-left: 8px;
+  flex: 1;
+}
+.mockup-tabs .tab{
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 1px solid transparent;
+}
+.mockup-tabs .tab.active{
+  background: white;
+  color: var(--fg);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.mockup-url{
+  font-family: var(--t-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.mockup-body{
+  padding: 22px;
+}
+.mock-row{
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mock-row:last-child{ border-bottom: none; }
+.mock-name{
+  font-size: 13px;
+  font-weight: 500;
+  display: flex; align-items: center; gap: 10px;
+}
+.mock-name .tag{
+  font-family: var(--t-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  letter-spacing: 0;
+}
+.mock-name .tag.green{ background:#DCFCE7; color:#15803D; }
+.mock-name .tag.amber{ background:#FEF3C7; color:#B45309; }
+.mock-name .tag.red{   background:#FEE2E2; color:#B91C1C; }
+.mock-name .tag.gray{  background:#F3F4F6; color:#4B5563; }
+.mock-val{
+  font-family: var(--t-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.mock-val.up{ color:#15803D; }
+.mock-val.down{ color:#B91C1C; }
+
+/* Sparkline inside mockup */
+.spark{
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-alt);
+}
+.spark-label{
+  display: flex; justify-content: space-between;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+.spark-label .v{ color: var(--accent); font-weight: 600; }
+.spark svg{ width:100%; height:52px; display:block; }
+.spark polyline{ fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.spark .axis{ stroke:#E5E7EB; stroke-width:1; stroke-dasharray:2 3; }
+.spark .fill{ fill: rgba(120,40,200,0.10); stroke: none; }
+
+/* ───────── Logo bar ───────── */
+.logos{
+  padding: 64px 0;
+  border-bottom: 1px solid var(--border);
+}
+.logos-label{
+  text-align: center;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  margin-bottom: 32px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.logos-row{
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  gap: 32px;
+}
+.logo{
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  letter-spacing: -0.01em;
+  opacity: 0.78;
+  transition: opacity .15s, color .15s;
+}
+.logo:hover{ opacity: 1; color: var(--fg); }
+.logo .mono{
+  font-family: var(--t-mono);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ───────── Section header ───────── */
+.section{
+  padding: 112px 0;
+  border-bottom: 1px solid var(--border);
+}
+.section-head{
+  text-align: center;
+  margin-bottom: 72px;
+}
+.section-head h2{
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+.section-head p{
+  font-size: 17px;
+  color: var(--fg-muted);
+  margin: 0 auto;
+  max-width: 620px;
+}
+
+/* ───────── Pricing grid ───────── */
+.pricing-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.tier{
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 36px 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);                        /* HeroUI's signature 16px */
+  transition: box-shadow .2s, transform .2s;
+}
+.tier:hover{ box-shadow: var(--shadow-md); }
+
+/* "Most popular" pill sits above the card, in solid accent */
+.tier .badge{
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  background: var(--accent);
+  color: white;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -2px rgba(120,40,200,0.45);
+}
+
+.tier-name{
+  font-family: var(--t-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+.tier-desc{
+  font-size: 14px;
+  color: var(--fg-muted);
+  min-height: 44px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+.tier-price{
+  display: flex; align-items: baseline; gap: 4px;
+  margin-bottom: 4px;
+}
+.tier-price .amount{
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.tier-price .currency{
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.tier-price .cadence{
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-left: 6px;
+  font-weight: 500;
+}
+.tier-billed{
+  font-family: var(--t-mono);
+  font-size: 12px;
+  color: var(--fg-sub);
+  margin-bottom: 28px;
+  letter-spacing: 0;
+}
+.tier-cta{
+  display: flex; justify-content: center;
+  width: 100%;
+  margin-bottom: 28px;
+}
+.tier-features{
+  list-style: none;
+  margin: 0; padding: 0;
+  flex: 1;
+}
+.tier-features li{
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 14px;
+  color: var(--fg);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.tier-features li:last-child{ margin-bottom: 0; }
+.tier-features li .check{
+  flex: 0 0 18px;
+  width: 18px; height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: grid; place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* HeroUI-recommended tier: 1px accent border + lift (NOT a different color) */
+.tier--featured{
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  background: white;
+}
+.tier--featured .tier-name{ color: var(--accent); }
+.tier--featured::after{
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--r-lg);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(120,40,200,0.04), transparent 30%);
+}
+
+/* ───────── Trust row (under pricing) ───────── */
+.trust-row{
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 32px;
+  margin-top: 88px;
+  align-items: stretch;
+}
+.quote-card{
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: white;
+  box-shadow: var(--shadow);
+}
+.quote-card blockquote{
+  font-size: 19px;
+  line-height: 1.5;
+  margin: 0 0 24px;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.quote-card blockquote::before{
+  content: "\201C";
+  font-size: 36px;
+  line-height: 0;
+  vertical-align: -8px;
+  color: var(--accent);
+  margin-right: 4px;
+}
+.quote-author{
+  display: flex; align-items: center; gap: 14px;
+}
+.avatar{
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #B46BE0, #4F1E91);
+  color: white;
+  display: grid; place-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 2px 8px -1px rgba(120,40,200,0.4);
+}
+.author-info{
+  font-size: 14px;
+  line-height: 1.45;
+}
+.author-info .name{
+  font-weight: 600;
+  color: var(--fg);
+}
+.author-info .role{
+  color: var(--fg-muted);
+}
+
+.compliance{
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+}
+.compliance h4{
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+  margin: 0 0 18px;
+}
+.compliance-row{
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.comp-pill{
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-family: var(--t-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+  background: white;
+}
+.comp-pill::before{
+  content: "";
+  width: 6px; height: 6px;
+  background: #10B981;
+  border-radius: 50%;
+}
+
+/* ───────── Stats strip ───────── */
+.stats-strip{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  padding: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.stat{
+  text-align: center;
+  padding: 36px 16px;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child{ border-right: none; }
+.stat-num{
+  font-family: var(--t-mono);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.stat-lbl{
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-top: 8px;
+}
+
+/* ───────── Footer CTA ───────── */
+.footer-cta{
+  padding: 112px 0;
+  background:
+    radial-gradient(800px 400px at 50% 100%, rgba(120,40,200,0.08), transparent 60%),
+    white;
+  border-bottom: 1px solid var(--border);
+}
+.footer-cta-inner{
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+.footer-cta h2{
+  font-size: clamp(36px, 4vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+.footer-cta h2 em{
+  font-style: italic;
+  color: var(--accent);
+}
+.footer-cta p{
+  font-size: 18px;
+  color: var(--fg-muted);
+  margin: 0 0 32px;
+  line-height: 1.55;
+}
+.footer-cta .row{
+  display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+}
+.footer-cta .meta{
+  margin-top: 18px;
+  font-family: var(--t-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+/* ───────── Footer ───────── */
+.footer{
+  padding: 80px 0 48px;
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border);
+}
+.footer-grid{
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr;
+  gap: 56px;
+  margin-bottom: 56px;
+}
+.footer-brand .brand{
+  margin-bottom: 18px;
+}
+.footer-brand p{
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin: 0;
+  max-width: 280px;
+  line-height: 1.55;
+}
+.footer-brand .badges{
+  display: flex; gap: 8px; margin-top: 20px;
+}
+.footer-brand .mini{
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  background: white;
+}
+.footer-col h5{
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+  margin: 0 0 18px;
+}
+.footer-col a{
+  display: block;
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  transition: color .15s;
+}
+.footer-col a:hover{ color: var(--accent); }
+.footer-bot{
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.footer-bot .status{
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--t-mono);
+  font-size: 12px;
+}
+.footer-bot .status::before{
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.18);
+}
+
+/* ───────── Responsive ───────── */
+@media (max-width: 980px){
+  .nav-links{ display:none; }
+  .hero{ padding: 72px 0 56px; }
+  .hero-grid{ grid-template-columns: 1fr; gap: 56px; }
+  .mockup{ transform: none; }
+  .logos-row{ grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .section{ padding: 80px 0; }
+  .section-head{ margin-bottom: 48px; }
+  .stats-strip{ grid-template-columns: repeat(2, 1fr); }
+  .stat{ border-right: none; border-bottom: 1px solid var(--border); }
+  .stat:nth-child(odd){ border-right: 1px solid var(--border); }
+  .stat:nth-last-child(-n+2){ border-bottom: none; }
+  .pricing-grid{ grid-template-columns: 1fr; gap: 28px; }
+  .trust-row{ grid-template-columns: 1fr; }
+  .footer-grid{ grid-template-columns: 1fr 1fr; gap: 36px; }
+  .footer-cta{ padding: 80px 0; }
+}
+@media (max-width: 640px){
+  .hero{ padding: 56px 0 40px; }
+  .section{ padding: 64px 0; }
+  .stats-strip{ grid-template-columns: 1fr; }
+  .stat{ border-right: none !important; border-bottom: 1px solid var(--border); }
+  .stat:last-child{ border-bottom: none; }
+  .footer-bot{ flex-direction: column; gap: 16px; align-items: flex-start; }
+  .nav-actions .btn{ display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ───────── Nav ───────── -->
+<div class="nav-wrap">
+  <div class="container nav">
+    <a href="#" class="brand">
+      <span class="brand-mark">P</span>
+      Pulse
+    </a>
+    <nav class="nav-links">
+      <a href="#">Product</a>
+      <a href="#" class="active">Pricing</a>
+      <a href="#">Customers</a>
+      <a href="#">Docs</a>
+      <a href="#">Changelog</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="#" class="link-quiet">Sign in</a>
+      <a href="#" class="btn btn-accent">Start free</a>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── Hero ───────── -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Pulse 2.0 · Forecasting intelligence</div>
+      <h1>Forecast revenue <em>without</em> the spreadsheet sprawl.</h1>
+      <p class="hero-sub">Pulse unifies your CRM, product usage, and conversation data — then flags deals at risk before they hit the quarter. Built for revenue teams who plan in numbers, not narratives.</p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-accent btn-lg">Start free trial</a>
+        <a href="#" class="btn btn-outline btn-lg">Watch 5-min demo →</a>
+      </div>
+      <p class="hero-cta meta">
+        <span class="check"></span>14-day free trial &nbsp;·&nbsp; No credit card &nbsp;·&nbsp; SOC 2 II audited
+      </p>
+    </div>
+
+    <div>
+      <div class="mockup">
+        <div class="mockup-head">
+          <div class="mockup-dots"><span></span><span></span><span></span></div>
+          <div class="mockup-tabs">
+            <span class="tab">Pipeline</span>
+            <span class="tab active">Forecast</span>
+            <span class="tab">Activity</span>
+          </div>
+          <div class="mockup-url">pulse.app/forecast</div>
+        </div>
+        <div class="mockup-body">
+          <div class="mock-row">
+            <div class="mock-name"><span class="tag green">Closed</span>Acme Industries · $84,200</div>
+            <div class="mock-val up">+12.4%</div>
+          </div>
+          <div class="mock-row">
+            <div class="mock-name"><span class="tag amber">Stalled</span>Norvell Capital · $128,000</div>
+            <div class="mock-val">−4 days</div>
+          </div>
+          <div class="mock-row">
+            <div class="mock-name"><span class="tag green">Closed</span>Helix Health · $42,800</div>
+            <div class="mock-val up">+8.1%</div>
+          </div>
+          <div class="mock-row">
+            <div class="mock-name"><span class="tag red">Risk</span>Stratos Cloud · $312,000</div>
+            <div class="mock-val down">−22.0%</div>
+          </div>
+          <div class="mock-row">
+            <div class="mock-name"><span class="tag gray">New</span>Vertex Labs · $58,400</div>
+            <div class="mock-val">+3.2%</div>
+          </div>
+          <div class="spark">
+            <div class="spark-label">
+              <span>Forecast accuracy · 90d</span>
+              <span class="v">94% target</span>
+            </div>
+            <svg viewBox="0 0 300 52" preserveAspectRatio="none">
+              <line class="axis" x1="0" y1="36" x2="300" y2="36"/>
+              <polygon class="fill" points="0,32 30,30 60,24 90,26 120,18 150,20 180,12 210,14 240,8 270,6 300,4 300,52 0,52"/>
+              <polyline points="0,32 30,30 60,24 90,26 120,18 150,20 180,12 210,14 240,8 270,6 300,4"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Logos ───────── -->
+<section class="logos">
+  <div class="container">
+    <div class="logos-label">Trusted by 2,400+ revenue teams worldwide</div>
+    <div class="logos-row">
+      <div class="logo">Linewise</div>
+      <div class="logo"><span class="mono">strata</span></div>
+      <div class="logo">Northwind</div>
+      <div class="logo">PARALLAX</div>
+      <div class="logo">Anchor</div>
+      <div class="logo"><span class="mono">sir/labs</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Pricing ───────── -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <h2>Pricing that scales with your pipeline.</h2>
+      <p>Start free for 14 days. Upgrade when you're ready. No surprise charges, ever.</p>
+    </div>
+
+    <div class="pricing-grid">
+      <!-- Starter -->
+      <div class="tier">
+        <div class="tier-name">Starter</div>
+        <div class="tier-desc">For founders and small teams validating a sales motion with the basics.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount">0</span>
+          <span class="cadence">/mo</span>
+        </div>
+        <div class="tier-billed">Free forever · Up to 3 seats</div>
+        <a href="#" class="btn btn-outline tier-cta">Start free</a>
+        <ul class="tier-features">
+          <li><span class="check"></span> Up to 3 seats included</li>
+          <li><span class="check"></span> 250 tracked deals</li>
+          <li><span class="check"></span> Pipeline forecasting</li>
+          <li><span class="check"></span> Salesforce + HubSpot sync</li>
+          <li><span class="check"></span> Email + community support</li>
+        </ul>
+      </div>
+
+      <!-- Team (Featured / Recommended) -->
+      <div class="tier tier--featured">
+        <span class="badge">Most popular</span>
+        <div class="tier-name">Team</div>
+        <div class="tier-desc">For revenue teams who need to see risk weeks before the quarter ends.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount">49</span>
+          <span class="cadence">/seat/mo</span>
+        </div>
+        <div class="tier-billed">Billed annually · $588 per seat</div>
+        <a href="#" class="btn btn-accent tier-cta">Start free trial</a>
+        <ul class="tier-features">
+          <li><span class="check"></span> Unlimited seats</li>
+          <li><span class="check"></span> Unlimited tracked deals</li>
+          <li><span class="check"></span> AI risk scoring on every deal</li>
+          <li><span class="check"></span> Slack + Teams deal alerts</li>
+          <li><span class="check"></span> Custom dashboards + saved views</li>
+          <li><span class="check"></span> Priority support · &lt;4h response</li>
+          <li><span class="check"></span> Audit log + compliance reports</li>
+        </ul>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="tier">
+        <div class="tier-name">Enterprise</div>
+        <div class="tier-desc">For multi-team orgs that need SSO, custom roles, and a real SLA.</div>
+        <div class="tier-price">
+          <span style="font-size:26px;font-weight:700;color:var(--fg-muted);align-self:center;">Custom</span>
+        </div>
+        <div class="tier-billed">Volume pricing · Annual contracts</div>
+        <a href="#" class="btn btn-outline tier-cta">Talk to sales</a>
+        <ul class="tier-features">
+          <li><span class="check"></span> Everything in Team</li>
+          <li><span class="check"></span> SSO + SCIM provisioning</li>
+          <li><span class="check"></span> Custom roles + permissions</li>
+          <li><span class="check"></span> Dedicated customer success manager</li>
+          <li><span class="check"></span> 99.99% uptime SLA</li>
+          <li><span class="check"></span> On-prem data residency</li>
+          <li><span class="check"></span> HIPAA + BAA available</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Trust row under pricing -->
+    <div class="trust-row">
+      <div class="quote-card">
+        <blockquote>Pulse cut our weekly forecast meeting from 90 minutes to 12. We see risk three weeks earlier — and the close rate proves it.</blockquote>
+        <div class="quote-author">
+          <div class="avatar">MR</div>
+          <div class="author-info">
+            <div class="name">Maya Rios</div>
+            <div class="role">VP Revenue Operations · Linewise</div>
+          </div>
+        </div>
+      </div>
+      <div class="compliance">
+        <h4>Compliance & Security</h4>
+        <div class="compliance-row">
+          <span class="comp-pill">SOC 2 Type II</span>
+          <span class="comp-pill">GDPR</span>
+          <span class="comp-pill">ISO 27001</span>
+          <span class="comp-pill">HIPAA</span>
+          <span class="comp-pill">CCPA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Stats strip ───────── -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="stats-strip">
+      <div class="stat">
+        <div class="stat-num">94%</div>
+        <div class="stat-lbl">Forecast accuracy</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">6.2h</div>
+        <div class="stat-lbl">Saved per rep / week</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2,400</div>
+        <div class="stat-lbl">Revenue teams</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">99.99%</div>
+        <div class="stat-lbl">Uptime SLA</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Footer CTA ───────── -->
+<section class="footer-cta">
+  <div class="container">
+    <div class="footer-cta-inner">
+      <h2>Stop forecasting <em>after</em> the quarter slips.</h2>
+      <p>Set up Pulse in under 30 minutes. Cancel anytime — your data exports cleanly to CSV or Salesforce.</p>
+      <div class="row">
+        <a href="#" class="btn btn-accent btn-lg">Start free trial</a>
+        <a href="#" class="btn btn-outline btn-lg">Talk to sales</a>
+      </div>
+      <p class="meta">14-day free trial &nbsp;·&nbsp; No credit card &nbsp;·&nbsp; SOC 2 II audited</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Footer ───────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark">P</span>
+          Pulse
+        </div>
+        <p>Revenue intelligence for B2B SaaS. Built in San Francisco and Amsterdam.</p>
+        <div class="badges">
+          <span class="mini">SOC 2</span>
+          <span class="mini">GDPR</span>
+          <span class="mini">ISO 27001</span>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <a href="#">Pipeline</a>
+        <a href="#">Forecasting</a>
+        <a href="#">Risk scoring</a>
+        <a href="#">Integrations</a>
+        <a href="#">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About</a>
+        <a href="#">Customers</a>
+        <a href="#">Careers</a>
+        <a href="#">Press</a>
+      </div>
+      <div class="footer-col">
+        <h5>Resources</h5>
+        <a href="#">Docs</a>
+        <a href="#">API reference</a>
+        <a href="#">Blog</a>
+        <a href="#">Status</a>
+      </div>
+      <div class="footer-col">
+        <h5>Legal</h5>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Security</a>
+        <a href="#">DPA</a>
+      </div>
+    </div>
+    <div class="footer-bot">
+      <div>© 2025 Pulse Labs, Inc. All rights reserved.</div>
+      <div class="status">All systems operational</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

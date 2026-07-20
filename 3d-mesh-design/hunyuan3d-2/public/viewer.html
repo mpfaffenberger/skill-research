@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hunyuan3D-2 — High Quality Text-to-Mesh</title>
+<style>
+  body { margin: 0; background: #1a1a1a; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.1); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Hunyuan3D-2 — Text-to-Mesh Demo</h1>
+  <div>Prompt: "treasure chest with brass fittings"</div>
+  <div class="meta">Flow-matching diffusion • PBR textures • Y-up</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a1a);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2.5, 1.8, 3.2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+
+// Main mesh: stylized treasure chest built from primitives
+const chestGroup = new THREE.Group();
+
+// Chest body (wood)
+const bodyGeom = new THREE.BoxGeometry(1.2, 0.7, 0.8, 8, 4, 8);
+const woodMat = new THREE.MeshStandardMaterial({
+  color: 0x8b4513, roughness: 0.85, metalness: 0.05
+});
+const body = new THREE.Mesh(bodyGeom, woodMat);
+body.position.y = -0.2;
+body.castShadow = true;
+chestGroup.add(body);
+
+// Chest lid (slightly darker wood)
+const lidGeom = new THREE.CylinderGeometry(0.5, 0.5, 1.2, 32, 1, false, 0, Math.PI);
+lidGeom.rotateZ(Math.PI / 2);
+const lidMat = new THREE.MeshStandardMaterial({
+  color: 0x6b3410, roughness: 0.8, metalness: 0.05
+});
+const lid = new THREE.Mesh(lidGeom, lidMat);
+lid.position.y = 0.15;
+lid.castShadow = true;
+chestGroup.add(lid);
+
+// Brass bands
+const bandMat = new THREE.MeshStandardMaterial({
+  color: 0xd4a017, roughness: 0.3, metalness: 0.9
+});
+const band1 = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 24), bandMat);
+band1.rotation.z = Math.PI / 2;
+band1.position.y = 0.15;
+band1.scale.set(1.0, 1.0, 0.6);
+chestGroup.add(band1);
+
+const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 24), bandMat);
+band2.rotation.z = Math.PI / 2;
+band2.position.y = -0.5;
+band2.scale.set(1.0, 1.0, 0.6);
+chestGroup.add(band2);
+
+// Lock
+const lockGeom = new THREE.BoxGeometry(0.15, 0.2, 0.05);
+const lock = new THREE.Mesh(lockGeom, bandMat);
+lock.position.set(0, 0.0, 0.42);
+chestGroup.add(lock);
+
+// Gold coins peeking out (the magic of having contents!)
+for (let i = 0; i < 5; i++) {
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 0.02, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.2, metalness: 1.0 })
+  );
+  coin.position.set((Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.1, (Math.random() - 0.5) * 0.3);
+  coin.rotation.x = Math.PI / 2;
+  chestGroup.add(coin);
+}
+
+scene.add(chestGroup);
+
+// Lighting (3-point setup)
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+const key = new THREE.DirectionalLight(0xffffff, 1.5);
+key.position.set(3, 5, 4);
+key.castShadow = true;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x88aaff, 0.4);
+fill.position.set(-3, 2, -2);
+scene.add(fill);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

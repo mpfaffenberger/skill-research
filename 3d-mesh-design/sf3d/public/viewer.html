@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SF3D — Fast Textured Mesh</title>
+<style>
+  body { margin: 0; background: #0e0e10; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255, 196, 123, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #ffc47b; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>SF3D — Fast Textured Mesh</h1>
+  <div>UV-unwrapped • T-pose friendly • Stability AI</div>
+  <div class="meta">~5–10s on RTX 4090 • 1.2B params • consistent normals</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e0e10);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// SF3D demo: a low-poly capsule character in T-pose with UV-friendly topology
+const group = new THREE.Group();
+
+// Body (capsule = simple UV-friendly form)
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.5, 0.8, 8, 16),
+  new THREE.MeshStandardMaterial({
+    color: 0xc8a878,
+    roughness: 0.7,
+    metalness: 0.05,
+  })
+);
+body.castShadow = true;
+group.add(body);
+
+// Head (sphere on top)
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 18),
+  new THREE.MeshStandardMaterial({
+    color: 0xe8c8a0,
+    roughness: 0.6,
+    metalness: 0.0,
+  })
+);
+head.position.y = 0.95;
+head.castShadow = true;
+group.add(head);
+
+// Eyes (small dark spheres)
+const eyeGeo = new THREE.SphereGeometry(0.05, 12, 8);
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3 });
+const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+eyeL.position.set(-0.13, 0.98, 0.28);
+group.add(eyeL);
+const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+eyeR.position.set(0.13, 0.98, 0.28);
+group.add(eyeR);
+
+// T-pose arms (showing T-pose friendly output)
+const armMat = new THREE.MeshStandardMaterial({ color: 0xc8a878, roughness: 0.7 });
+
+const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.55, 6, 10), armMat);
+armL.position.set(-0.75, 0.25, 0);
+armL.rotation.z = Math.PI / 2;
+armL.castShadow = true;
+group.add(armL);
+
+const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.55, 6, 10), armMat);
+armR.position.set(0.75, 0.25, 0);
+armR.rotation.z = Math.PI / 2;
+armR.castShadow = true;
+group.add(armR);
+
+// Hands
+const handMat = new THREE.MeshStandardMaterial({ color: 0xe8c8a0, roughness: 0.6 });
+const handL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), handMat);
+handL.position.set(-1.05, 0.25, 0);
+group.add(handL);
+const handR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), handMat);
+handR.position.set(1.05, 0.25, 0);
+group.add(handR);
+
+// Legs
+const legGeo = new THREE.CapsuleGeometry(0.16, 0.5, 6, 10);
+const legL = new THREE.Mesh(legGeo, armMat);
+legL.position.set(-0.2, -0.85, 0);
+legL.castShadow = true;
+group.add(legL);
+const legR = new THREE.Mesh(legGeo, armMat);
+legR.position.set(0.2, -0.85, 0);
+legR.castShadow = true;
+group.add(legR);
+
+// UV island hints (small flat markers showing the unwrap concept)
+const uvHints = new THREE.Group();
+for (let i = 0; i < 4; i++) {
+  const angle = (i / 4) * Math.PI * 2;
+  const marker = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.1, 0.1),
+    new THREE.MeshBasicMaterial({ color: 0xffc47b, transparent: true, opacity: 0.7 })
+  );
+  marker.position.set(Math.cos(angle) * 1.5, Math.sin(angle) * 1.2, -2);
+  uvHints.add(marker);
+}
+group.add(uvHints);
+
+scene.add(group);
+
+// Camera + controls
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2, 0.8, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+controls.target.set(0, 0.2, 0);
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const key = new THREE.DirectionalLight(0xffffff, 1.8);
+key.position.set(4, 6, 5);
+key.castShadow = true;
+scene.add(key);
+const rim = new THREE.PointLight(0xffaa66, 0.8, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.4;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

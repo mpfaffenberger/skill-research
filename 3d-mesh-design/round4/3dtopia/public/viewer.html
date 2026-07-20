@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3DTopia — Text-to-3D Diffusion</title>
+<style>
+  body { margin: 0; background: #0a0a0c; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255, 196, 123, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #ffc47b; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>3DTopia — Text-to-3D Diffusion</h1>
+  <div>CLIP-conditioned • DMTet decoder • clean topology</div>
+  <div class="meta">~30s on RTX 4090 • diffusion-based • text-only native</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const group = new THREE.Group();
+
+// Wooden crate body (richer textures for text-to-3D)
+const crateW = 1.6, crateH = 1.2, crateD = 1.2;
+const woodMat = new THREE.MeshStandardMaterial({
+  color: 0x8b5a2b,
+  roughness: 0.78,
+  metalness: 0.05,
+});
+
+const crateBody = new THREE.Mesh(
+  new THREE.BoxGeometry(crateW, crateH, crateD),
+  woodMat
+);
+crateBody.position.y = 0;
+crateBody.castShadow = true;
+crateBody.receiveShadow = true;
+group.add(crateBody);
+
+// Wood grain planks (subtle vertical boards on front)
+const plankMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
+for (let i = -2; i <= 2; i++) {
+  const plank = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, crateH - 0.1, 0.05),
+    plankMat
+  );
+  plank.position.set(i * 0.32, 0, crateD / 2 + 0.03);
+  group.add(plank);
+}
+
+// Iron corner straps (the "iron corners" from the demo)
+const ironMat = new THREE.MeshStandardMaterial({
+  color: 0x4a4a52,
+  roughness: 0.35,
+  metalness: 0.85,
+});
+
+// Vertical corner straps
+const cornerPositions = [
+  [-crateW/2, crateH/2 - 0.1, crateD/2],
+  [ crateW/2, crateH/2 - 0.1, crateD/2],
+  [-crateW/2, crateH/2 - 0.1, -crateD/2],
+  [ crateW/2, crateH/2 - 0.1, -crateD/2],
+];
+
+for (const [x, y, z] of cornerPositions) {
+  const strap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, crateH, 0.12),
+    ironMat
+  );
+  strap.position.set(x, y, z);
+  strap.castShadow = true;
+  group.add(strap);
+}
+
+// Horizontal iron bands (top + middle)
+const bandY = [crateH/2 - 0.05, 0, -crateH/2 + 0.05];
+for (const y of bandY) {
+  for (const side of [1, -1]) {
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(crateW + 0.1, 0.12, 0.12),
+      ironMat
+    );
+    band.position.set(0, y, side * (crateD/2 + 0.03));
+    band.castShadow = true;
+    group.add(band);
+  }
+}
+
+// Nail heads (sphere clusters at corners)
+const nailMat = new THREE.MeshStandardMaterial({
+  color: 0x2a2a30,
+  roughness: 0.4,
+  metalness: 0.9,
+});
+
+for (const [x, y, z] of cornerPositions) {
+  // Top nails
+  const nailTop1 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), nailMat);
+  nailTop1.position.set(x - 0.05, y + crateH/2 - 0.18, z);
+  nailTop1.castShadow = true;
+  group.add(nailTop1);
+
+  const nailTop2 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), nailMat);
+  nailTop2.position.set(x + 0.05, y + crateH/2 - 0.18, z);
+  nailTop2.castShadow = true;
+  group.add(nailTop2);
+}
+
+// Lid (slightly different wood for top)
+const lid = new THREE.Mesh(
+  new THREE.BoxGeometry(crateW + 0.05, 0.08, crateD + 0.05),
+  new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 })
+);
+lid.position.y = crateH/2 + 0.04;
+lid.castShadow = true;
+group.add(lid);
+
+// Subtle ground plane
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -crateH/2 - 0.05;
+ground.receiveShadow = true;
+scene.add(ground);
+
+scene.add(group);
+
+// Camera + controls
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2.6, 1.8, 3.2);
+camera.lookAt(0, 0, 0);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2.5;
+controls.maxDistance = 8;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+dirLight.position.set(3, 4, 3);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+(function animate() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

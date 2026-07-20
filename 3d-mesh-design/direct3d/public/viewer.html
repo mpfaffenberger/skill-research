@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Direct3D — Single-Pass 3D Generation</title>
+<style>
+  body { margin: 0; background: #08080a; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(150, 220, 150, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #96dc96; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Direct3D — Single-Pass 3D Generation</h1>
+  <div>5–10× faster than diffusion • Apple Research</div>
+  <div class="meta">~1–3s on RTX 4090 • 1B params • deterministic</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08080a);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// Direct3D demo: a stylized low-poly character (deterministic, single-pass output)
+const group = new THREE.Group();
+
+// Body (capsule - simple form)
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.45, 0.8, 8, 16),
+  new THREE.MeshStandardMaterial({
+    color: 0xa8c8a8,
+    roughness: 0.5,
+    metalness: 0.05,
+  })
+);
+body.castShadow = true;
+group.add(body);
+
+// Head
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 18),
+  new THREE.MeshStandardMaterial({
+    color: 0xc8e0c8,
+    roughness: 0.45,
+    metalness: 0.0,
+  })
+);
+head.position.y = 0.95;
+head.castShadow = true;
+group.add(head);
+
+// Eyes
+const eyeGeo = new THREE.SphereGeometry(0.05, 12, 8);
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3 });
+const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+eyeL.position.set(-0.13, 0.98, 0.28);
+group.add(eyeL);
+const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+eyeR.position.set(0.13, 0.98, 0.28);
+group.add(eyeR);
+
+// Arms (relaxed pose)
+const armMat = new THREE.MeshStandardMaterial({ color: 0xa8c8a8, roughness: 0.5 });
+const armGeo = new THREE.CapsuleGeometry(0.12, 0.5, 6, 10);
+
+const armL = new THREE.Mesh(armGeo, armMat);
+armL.position.set(-0.6, 0.0, 0);
+armL.rotation.z = -Math.PI / 8;
+armL.castShadow = true;
+group.add(armL);
+
+const armR = new THREE.Mesh(armGeo, armMat);
+armR.position.set(0.6, 0.0, 0);
+armR.rotation.z = Math.PI / 8;
+armR.castShadow = true;
+group.add(armR);
+
+// Legs
+const legGeo = new THREE.CapsuleGeometry(0.15, 0.55, 6, 10);
+const legL = new THREE.Mesh(legGeo, armMat);
+legL.position.set(-0.18, -0.95, 0);
+legL.castShadow = true;
+group.add(legL);
+const legR = new THREE.Mesh(legGeo, armMat);
+legR.position.set(0.18, -0.95, 0);
+legR.castShadow = true;
+group.add(legR);
+
+// "Fast generation" indicator (showing 1-3s speed advantage)
+const speedIndicator = new THREE.Group();
+for (let i = 0; i < 3; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.3 + i * 0.1, 0.02, 6, 24),
+    new THREE.MeshBasicMaterial({ color: 0x96dc96, transparent: true, opacity: 0.5 - i * 0.15 })
+  );
+  ring.position.y = -1.3;
+  ring.rotation.x = Math.PI / 2;
+  speedIndicator.add(ring);
+}
+group.add(speedIndicator);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2, 1, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.2; // Slightly faster rotation to emphasize "fast iteration"
+controls.target.set(0, 0.2, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(4, 6, 5);
+key.castShadow = true;
+scene.add(key);
+const rim = new THREE.PointLight(0x96dc96, 0.6, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x12121a, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.3;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

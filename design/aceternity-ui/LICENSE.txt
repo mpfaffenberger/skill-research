@@ -1,0 +1,3 @@
+This skill is a derivative design-system guide inspired by the publicly documented design system referenced in SKILL.md. All trademarks belong to their respective owners. No source code is copied from the original design system; this skill describes a derivative work in plain English and CSS-like guidance for a sub-agent to follow.
+
+Use of this skill is permitted for evaluation, research, and educational purposes. Generated as part of the skill-research repo by Mike Pfaffenberger.

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Michelangelo — Aligned Triplane + PBR</title>
+<style>
+  body { margin: 0; background: #0a0a0c; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255, 123, 180, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #ff7bb4; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Michelangelo — Aligned Triplane + PBR</h1>
+  <div>Full PBR pipeline • albedo + normal + metallic + roughness</div>
+  <div class="meta">~30-60s • 12GB VRAM • LGPL-3.0</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const group = new THREE.Group();
+
+// Helmet shell (rounded — high-fidelity PBR)
+const helmetMat = new THREE.MeshStandardMaterial({
+  color: 0x8b6f47,
+  roughness: 0.55,
+  metalness: 0.45,
+});
+
+// Main rounded shell — half sphere
+const shell = new THREE.Mesh(
+  new THREE.SphereGeometry(0.85, 32, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+  helmetMat
+);
+shell.position.y = 0;
+shell.castShadow = true;
+group.add(shell);
+
+// Helmet brim (flat disc at base)
+const brim = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.95, 0.95, 0.12, 32),
+  new THREE.MeshStandardMaterial({ color: 0x6b5235, roughness: 0.7, metalness: 0.3 })
+);
+brim.position.y = -0.06;
+brim.castShadow = true;
+group.add(brim);
+
+// Visor band (curved PBR strip across the face)
+const visorMat = new THREE.MeshStandardMaterial({
+  color: 0x2a2a2a,
+  roughness: 0.15,
+  metalness: 0.95,
+});
+
+const visorBand = new THREE.Mesh(
+  new THREE.TorusGeometry(0.78, 0.08, 12, 32, Math.PI),
+  visorMat
+);
+visorBand.rotation.x = Math.PI / 2;
+visorBand.rotation.z = Math.PI;
+visorBand.position.y = 0.15;
+visorBand.castShadow = true;
+group.add(visorBand);
+
+// Brass goggles (left + right)
+const brassMat = new THREE.MeshStandardMaterial({
+  color: 0xc9a961,
+  roughness: 0.25,
+  metalness: 0.95,
+});
+
+function makeGoggle(xPos) {
+  const goggleGroup = new THREE.Group();
+
+  // Brass housing
+  const housing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.22, 0.06, 12, 24),
+    brassMat
+  );
+  housing.castShadow = true;
+  goggleGroup.add(housing);
+
+  // Lens (dark glass)
+  const lens = new THREE.Mesh(
+    new THREE.CircleGeometry(0.18, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0x223344,
+      roughness: 0.1,
+      metalness: 0.6,
+      transparent: true,
+      opacity: 0.92,
+    })
+  );
+  lens.position.z = 0.02;
+  goggleGroup.add(lens);
+
+  // Side stem
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8),
+    brassMat
+  );
+  stem.rotation.z = Math.PI / 2;
+  stem.position.x = xPos > 0 ? 0.18 : -0.18;
+  stem.castShadow = true;
+  goggleGroup.add(stem);
+
+  goggleGroup.position.set(xPos, 0.18, 0.55);
+  goggleGroup.rotation.y = xPos > 0 ? -0.1 : 0.1;
+  return goggleGroup;
+}
+
+group.add(makeGoggle(-0.32));
+group.add(makeGoggle(0.32));
+
+// Strap (across the top of the head)
+const strap = new THREE.Mesh(
+  new THREE.TorusGeometry(0.88, 0.05, 8, 24, Math.PI * 0.7),
+  new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.85 })
+);
+strap.rotation.x = Math.PI / 2;
+strap.rotation.y = Math.PI;
+strap.position.y = -0.05;
+group.add(strap);
+
+// Rivets (small brass dots)
+for (let i = 0; i < 6; i++) {
+  const angle = (i / 6) * Math.PI * 2;
+  const rivet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.04, 8, 6),
+    brassMat
+  );
+  rivet.position.set(
+    Math.cos(angle) * 0.85,
+    0.4,
+    Math.sin(angle) * 0.85
+  );
+  rivet.castShadow = true;
+  group.add(rivet);
+}
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.95;
+ground.receiveShadow = true;
+scene.add(ground);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2.2, 1.0, 2.6);
+camera.lookAt(0, 0, 0);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2;
+controls.maxDistance = 8;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
+dirLight.position.set(3, 4, 3);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+(function animate() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
