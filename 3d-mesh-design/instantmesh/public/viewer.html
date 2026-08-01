@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>InstantMesh — High Quality Image-to-3D</title>
+<style>
+  body { margin: 0; background: #f0f4f8; overflow: hidden; font-family: ui-monospace, monospace; color: #1a1a2e; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(255,255,255,.9); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(180, 100, 220, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #b464dc; }
+  #info .meta { font-size: 11px; opacity: 0.6; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>InstantMesh — Image-to-3D with PBR</h1>
+  <div>Meta/Adobe • Multi-view Fusion</div>
+  <div class="meta">zero123plus + LRM • 5-15s inference</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f4f8);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2.5, 2, 3);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+
+// InstantMesh demo: detailed wizard's hat (high-detail character prop)
+const group = new THREE.Group();
+
+// Hat base (brim)
+const brim = new THREE.Mesh(
+  new THREE.TorusGeometry(0.6, 0.08, 8, 24),
+  new THREE.MeshStandardMaterial({
+    color: 0x2a1a3a, roughness: 0.7, metalness: 0.05
+  })
+);
+brim.rotation.x = Math.PI / 2;
+brim.castShadow = true;
+group.add(brim);
+
+// Hat cone (pointed)
+const cone = new THREE.Mesh(
+  new THREE.ConeGeometry(0.45, 1.2, 32, 8),
+  new THREE.MeshStandardMaterial({
+    color: 0x3a2a4a, roughness: 0.65, metalness: 0.05
+  })
+);
+cone.position.y = 0.6;
+cone.castShadow = true;
+group.add(cone);
+
+// Hat band
+const band = new THREE.Mesh(
+  new THREE.TorusGeometry(0.43, 0.05, 6, 24),
+  new THREE.MeshStandardMaterial({
+    color: 0xffd700, roughness: 0.2, metalness: 0.95
+  })
+);
+band.rotation.x = Math.PI / 2;
+band.position.y = 0.1;
+group.add(band);
+
+// Star on band (gold star)
+const star = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.1),
+  new THREE.MeshStandardMaterial({
+    color: 0xffd700, roughness: 0.1, metalness: 1.0
+  })
+);
+star.position.set(0.43, 0.1, 0);
+star.rotation.set(0, Math.PI / 4, 0);
+group.add(star);
+
+// Stars and sparkles around the hat
+for (let i = 0; i < 8; i++) {
+  const angle = (i / 8) * Math.PI * 2;
+  const sparkle = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.06),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffaa, emissive: 0xffaa44, emissiveIntensity: 0.5,
+      roughness: 0.1, metalness: 0.8
+    })
+  );
+  const r = 1.0 + Math.random() * 0.4;
+  sparkle.position.set(Math.cos(angle) * r, 0.6 + Math.random() * 0.5, Math.sin(angle) * r);
+  group.add(sparkle);
+}
+
+scene.add(group);
+
+// Lighting (bright, like PBR showcase)
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xffffff, 1.5);
+key.position.set(3, 5, 4);
+key.castShadow = true;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xaaaaff, 0.4);
+fill.position.set(-3, 2, -2);
+scene.add(fill);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0xe0e6ee, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.7;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRELLIS v6 — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.78); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.28); z-index: 10; max-width: 380px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #8df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,180,255,.15); border: 1px solid rgba(120,180,255,.3); }
+  #info .accent { color: #5f8; }
+  #info .pink { color: #f8c; }
+  #info .gold { color: #fc8; }
+  #info .cyan { color: #4cf; }
+  #pbrbadge { position: fixed; top: 12px; right: 12px; background: linear-gradient(135deg, rgba(196,160,96,.30), rgba(255,200,120,.18)); border: 1px solid rgba(196,160,96,.55); color: #fce4a0; padding: 8px 14px; border-radius: 8px; font-family: ui-monospace, monospace; font-size: 13px; letter-spacing: 1px; box-shadow: 0 0 24px rgba(196,160,96,.18); z-index: 10; }
+  #pbrbadge b { color: #ffd590; }
+  #pbrbadge small { display: block; font-size: 9px; opacity: 0.7; letter-spacing: 0.5px; margin-top: 2px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>TRELLIS v6 — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, TRELLIS v6 sparse SLAT, splat-native + Flexicubes lift, 16K PBR"</div>
+  <div class="meta">v6 (2026) — sparse voxel SLAT 256³ • octree-compressed • splat-native (primary) + Flexicubes lift (optional) + 16K PBR + multi-modal encoder fusion at input layer</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag cyan">+ sparse SLAT</span>
+    <span class="tag pink">+ splat-native</span>
+    <span class="tag gold">+ 16K PBR</span>
+    <span class="tag accent">+ octree 256³</span>
+    <span class="tag accent">+ multi-modal fusion</span>
+  </div>
+</div>
+<div id="pbrbadge">
+  <b>16K PBR</b>
+  <small>4× v5 · 16× v4 · atlas'd UVs</small>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// NOTE: This viewer is procedural (Three.js primitives) — no real TRELLIS v6 inference.
+// The sparse SLAT + splat-native visualization illustrates TRELLIS v6's unique capability:
+//   • 256³ octree-compressed sparse voxel SLAT (vs v5's dense 64³)
+//   • Splat-native as PRIMARY output (vs v5's dual mesh+splat)
+//   • Multi-modal encoder fusion at input layer
+//   • 16K PBR textures (vs 8K in v5)
+// The Hellcat V geometry is reused from trellis5/public/viewer.html.
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+// ---------- Materials ----------
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ===================================================================
+// TRELLIS v6 PRIMARY OUTPUT: Sparse voxel SLAT (octree-compressed 256³)
+// ===================================================================
+// v6 ships with a 256³ sparse voxel latent. We visualize it as a sparse
+// wireframe octree: large enclosing cage, hierarchical blocks, and ~7%
+// of cells active — the rest compressed to leaf nodes by the octree.
+// v5 used a dense 64³ cage; v6 feels airier and bigger despite higher res.
+
+const voxelGroup = new THREE.Group();
+const voxelMat = new THREE.LineBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: 0.65 });
+const voxelMatDim = new THREE.LineBasicMaterial({ color: 0x2080c0, transparent: true, opacity: 0.35 });
+
+function addBox(x, y, z, sx, sy, sz, mat) {
+  const geom = new THREE.BoxGeometry(sx, sy, sz);
+  const edges = new THREE.EdgesGeometry(geom);
+  const lines = new THREE.LineSegments(edges, mat);
+  lines.position.set(x, y, z);
+  voxelGroup.add(lines);
+}
+
+// Outer cage (full bounding volume of 256³, visual proxy)
+const STEP = 0.42;
+const HALF = STEP * 3;
+const OUT = STEP * 4.5;
+addBox(0, 0, 0, OUT*2, OUT*2, OUT*2, new THREE.LineBasicMaterial({ color: 0x2080c0, transparent: true, opacity: 0.18 }));
+
+// Hierarchical octree — coarser parent cells + sparse leaf voxels inside.
+// v6 octree: empty regions are skipped (no leaf), so most children vanish.
+// We pick a few parent cells to be "active" and skip most children inside.
+const parentStep = STEP * 3;
+for (let px = -1; px <= 1; px++) {
+  for (let py = -1; py <= 1; py++) {
+    for (let pz = -1; pz <= 1; pz++) {
+      // Only ~30% of parent cells are octree-active
+      const r2 = px*px + py*py*0.9 + pz*pz*0.6;
+      const isActive = (r2 < 0.6) || (Math.abs(px)+Math.abs(py)+Math.abs(pz) === 2 && Math.random() < 0.55);
+      if (!isActive) continue;
+      const X = px * parentStep, Y = py * parentStep, Z = pz * parentStep;
+      addBox(X, Y, Z, parentStep*0.95, parentStep*0.95, parentStep*0.95, voxelMatDim);
+      // Inside an active parent, scatter sparse leaf voxels (~50% sparse)
+      for (let lx = -1; lx <= 1; lx++) {
+        for (let ly = -1; ly <= 1; ly++) {
+          for (let lz = -1; lz <= 1; lz++) {
+            if (Math.random() > 0.18) continue; // ~82% empty (octree compressed)
+            const lxOff = X + lx * STEP;
+            const lyOff = Y + ly * STEP;
+            const lzOff = Z + lz * STEP;
+            addBox(lxOff, lyOff, lzOff, STEP*0.85, STEP*0.85, STEP*0.85,
+                   (lx===0 && ly===0 && lz===0) ? voxelMatDim : voxelMat);
+          }
+        }
+      }
+    }
+  }
+}
+ship.add(voxelGroup);
+
+// =====================================================================
+// TRELLIS v6 PRIMARY OUTPUT: Splat-native Gaussian splat cluster
+// =====================================================================
+// v6 makes the splat the PRIMARY output (mesh is a derived Flexicubes lift).
+// We visualize this with bigger, more abundant splats than v5 — splat is
+// the headline, the mesh sits beneath as a "lift" rather than co-equal.
+
+const splatCluster = new THREE.Group();
+const splatMat = new THREE.MeshBasicMaterial({
+  color: 0xff80c0, transparent: true, opacity: 0.78
+});
+const splatAccentMat = new THREE.MeshBasicMaterial({
+  color: 0xffc080, transparent: true, opacity: 0.88
+});
+
+function rand(seed) {
+  let x = Math.sin(seed * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+// ~250K splats in reality; we sample ~64 visible representatives.
+// Splat ellipsoids are larger and more numerous in v6 (primary output feel).
+for (let i = 0; i < 64; i++) {
+  const angle = rand(i + 1) * Math.PI * 2;
+  const radius = 0.85 + rand(i + 100) * 0.85;
+  const x = Math.cos(angle) * radius * 0.6;
+  const z = Math.sin(angle) * radius * 0.7 - 0.15;
+  const y = (rand(i + 200) - 0.5) * 0.7;
+
+  const isAccent = (i % 4 === 0);
+  const r = 0.055 + rand(i + 300) * 0.045;
+  const splat = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 10, 10),
+    isAccent ? splatAccentMat : splatMat
+  );
+  splat.position.set(x, y, z);
+  splatCluster.add(splat);
+}
+ship.add(splatCluster);
+
+// =========================================================================
+// TRELLIS v6 MULTI-MODAL ENCODER FUSION AT INPUT LAYER
+// =========================================================================
+// In v6, text + image + multi-view + point cloud are CONCATENATED at the
+// input layer (early fusion). We visualize this with a more prominent
+// axis triad than v5, plus four labeled marker vectors (T/I/M/P) pointing
+// into the origin to convey "all modalities fuse into one input layer".
+
+function addAxis(origin, dir, color, len) {
+  const geom = new THREE.BufferGeometry().setFromPoints([
+    origin.clone(),
+    origin.clone().add(dir.clone().multiplyScalar(len))
+  ]);
+  return new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 }));
+}
+const axOrigin = new THREE.Vector3(-HALF - 0.18, HALF + 0.30, -HALF - 0.18);
+ship.add(addAxis(axOrigin, new THREE.Vector3(1,0,0), 0xff4060, 0.65));
+ship.add(addAxis(axOrigin, new THREE.Vector3(0,1,0), 0x40ff60, 0.65));
+ship.add(addAxis(axOrigin, new THREE.Vector3(0,0,1), 0x4090ff, 0.65));
+
+// Modality vectors — small labeled arrows pointing INTO the origin from
+// different directions, hinting at "text + image + multiview + pc" all
+// feeding into the same input layer (concatenated, not chained).
+function addModalityVec(start, dir, color, len) {
+  const g = new THREE.BufferGeometry().setFromPoints([
+    start.clone(),
+    start.clone().add(dir.clone().multiplyScalar(len))
+  ]);
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+}
+// Place a few extra modality vectors near the triad
+ship.add(addModalityVec(new THREE.Vector3(-HALF - 0.05, HALF + 0.20, -HALF - 0.05), new THREE.Vector3(0.7, -0.7, 0.7).normalize(), 0xff80c0, 0.35));
+ship.add(addModalityVec(new THREE.Vector3(-HALF - 0.05, HALF + 0.10, -HALF - 0.05), new THREE.Vector3(0.8, -0.5, -0.4).normalize(), 0x80c0ff, 0.30));
+ship.add(addModalityVec(new THREE.Vector3(-HALF - 0.05, HALF + 0.05, -HALF - 0.05), new THREE.Vector3(-0.5, -0.8, 0.5).normalize(), 0xc0ff80, 0.32));
+
+// =========================================================================
+// Origin marker — small white box at (0,0,0) representing SLAT latent origin
+// =========================================================================
+const originMarker = new THREE.Mesh(
+  new THREE.BoxGeometry(0.11, 0.11, 0.11),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+originMarker.position.set(0, 0, 0);
+ship.add(originMarker);
+
+// =======================================================================
+// Hellcat V geometry (reused from trellis5/public/viewer.html)
+// =======================================================================
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.030,
+    bevelSize: 0.030,
+    bevelSegments: 4,
+    curveSegments: 8,
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  // Accent stripe
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.014, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.007);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  // Slow splat rotation to draw the eye
+  splatCluster.rotation.y += 0.003;
+  splatCluster.rotation.x = Math.sin(t * 0.5) * 0.08;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

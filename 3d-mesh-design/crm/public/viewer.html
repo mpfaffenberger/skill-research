@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CRM — Cascaded Refinement Model</title>
+<style>
+  body { margin: 0; background: #08080a; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(123, 196, 255, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7bc4ff; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>CRM — Cascaded Refinement</h1>
+  <div>Apple Research • Progressive upsampling</div>
+  <div class="meta">~10s on RTX 4090 • 2.5B params • ~10GB VRAM</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08080a);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// CRM demo: detailed weapon (sword) showing cascaded refinement
+const group = new THREE.Group();
+
+// Blade (with subtle reflections showing refinement)
+const blade = new THREE.Mesh(
+  new THREE.BoxGeometry(0.15, 1.6, 0.04, 4, 12, 1),
+  new THREE.MeshStandardMaterial({
+    color: 0xc0c8d0,
+    roughness: 0.15,
+    metalness: 0.95,
+    emissive: 0x222222,
+    emissiveIntensity: 0.1,
+  })
+);
+blade.position.y = 0.4;
+blade.castShadow = true;
+group.add(blade);
+
+// Blade edge highlight (showing detail)
+const edge = new THREE.Mesh(
+  new THREE.BoxGeometry(0.04, 1.6, 0.05, 2, 12, 1),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.05,
+    metalness: 1.0,
+    emissive: 0x666666,
+    emissiveIntensity: 0.3,
+  })
+);
+edge.position.y = 0.4;
+group.add(edge);
+
+// Crossguard (decorative)
+const guardMat = new THREE.MeshStandardMaterial({
+  color: 0xb8860b,
+  roughness: 0.3,
+  metalness: 0.9,
+});
+const guard = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.15, 6, 2, 2), guardMat);
+guard.position.y = -0.5;
+guard.castShadow = true;
+group.add(guard);
+
+// Gem in crossguard
+const gemMat = new THREE.MeshPhysicalMaterial({
+  color: 0x2266ff,
+  roughness: 0.05,
+  metalness: 0.0,
+  transmission: 0.85,
+  thickness: 0.3,
+  ior: 1.5,
+  clearcoat: 1.0,
+  emissive: 0x112244,
+  emissiveIntensity: 0.5,
+});
+const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 1), gemMat);
+gem.position.set(0, -0.5, 0.08);
+group.add(gem);
+
+// Grip (wrapped)
+const gripMat = new THREE.MeshStandardMaterial({
+  color: 0x4a2800,
+  roughness: 0.9,
+  metalness: 0.0,
+});
+const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 12, 6), gripMat);
+grip.position.y = -0.85;
+group.add(grip);
+
+// Grip wrapping details
+for (let i = 0; i < 5; i++) {
+  const wrap = new THREE.Mesh(
+    new THREE.TorusGeometry(0.075, 0.015, 6, 12),
+    new THREE.MeshStandardMaterial({
+      color: 0x8b4513,
+      roughness: 0.7,
+      metalness: 0.1,
+    })
+  );
+  wrap.position.y = -0.65 - i * 0.1;
+  wrap.rotation.x = Math.PI / 2;
+  group.add(wrap);
+}
+
+// Pommel
+const pommel = new THREE.Mesh(
+  new THREE.SphereGeometry(0.12, 16, 12),
+  new THREE.MeshStandardMaterial({
+    color: 0xb8860b,
+    roughness: 0.25,
+    metalness: 0.95,
+  })
+);
+pommel.position.y = -1.18;
+group.add(pommel);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2, 0.2, 2.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+const key = new THREE.DirectionalLight(0xffffff, 1.8);
+key.position.set(4, 6, 5);
+key.castShadow = true;
+scene.add(key);
+const rim = new THREE.PointLight(0x88aaff, 1.0, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.3;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

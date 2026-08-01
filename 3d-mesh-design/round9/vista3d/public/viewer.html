@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vista3D — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.25); z-index: 10; max-width: 360px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,180,255,.15); border: 1px solid rgba(120,180,255,.3); }
+  #info .accent { color: #5f8; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Vista3D — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, 4-view fusion to mesh, MIT license"</div>
+  <div class="meta">v1 (2025) — 2-4 calibrated views • cross-view fusion + 128³ voxel grid + UV unwrap</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag">128³ voxel</span>
+    <span class="tag accent">+ 4-view fusion</span>
+    <span class="tag accent">+ cross-view attention</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// NOTE: This viewer is procedural (Three.js primitives) — no real Vista3D inference.
+// The reference-view panels + cross-view fusion wires are illustrative of Vista3D's input.
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ===== 4 reference-view panels (Vista3D unique feature) =====
+// Four small "photo" panels positioned around the ship with cross-view fusion wires.
+const viewGroup = new THREE.Group();
+const viewPositions = [
+  { label: 'F', color: 0xff6680, dx:  0, dz: -2.4, ry: 0.0,      accent: 'front' },
+  { label: 'B', color: 0x80a0ff, dx:  0, dz:  2.4, ry: Math.PI,  accent: 'back' },
+  { label: 'L', color: 0x80ff90, dx: -2.4, dz:  0, ry: Math.PI/2, accent: 'left' },
+  { label: 'R', color: 0xffd060, dx:  2.4, dz:  0, ry: -Math.PI/2,accent: 'right' },
+];
+
+const viewPositionsXYZ = [];
+for (const v of viewPositions) {
+  // Photo panel: a flat plane with a stylized mini-ship silhouette + label.
+  const panelW = 0.55, panelH = 0.40;
+
+  const panelGroup = new THREE.Group();
+  panelGroup.position.set(v.dx, 1.6, v.dz);
+  panelGroup.rotation.y = v.ry;
+  panelGroup.lookAt(0, 0.2, 0);
+
+  // Backing plane (deep blue, like a reference image background)
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(panelW, panelH),
+    new THREE.MeshStandardMaterial({
+      color: 0x182838, metalness: 0.2, roughness: 0.85,
+      emissive: v.color, emissiveIntensity: 0.06
+    })
+  );
+  panelGroup.add(panel);
+
+  // Frame border (thin wireframe)
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(panelW, panelH)),
+    new THREE.LineBasicMaterial({ color: v.color, transparent: true, opacity: 0.85 })
+  );
+  panelGroup.add(frame);
+
+  // Mini starfighter silhouette on each panel
+  const miniShape = new THREE.Shape();
+  miniShape.moveTo(0.0,  0.10);
+  miniShape.lineTo(0.18, -0.05);
+  miniShape.lineTo(0.10, -0.08);
+  miniShape.lineTo(-0.10, -0.08);
+  miniShape.lineTo(-0.18, -0.05);
+  miniShape.lineTo(0.0,  0.10);
+  const miniGeo = new THREE.ShapeGeometry(miniShape);
+  const mini = new THREE.Mesh(
+    miniGeo,
+    new THREE.MeshBasicMaterial({ color: v.color, transparent: true, opacity: 0.95 })
+  );
+  mini.position.set(0, 0, 0.001);
+  panelGroup.add(mini);
+
+  // Mini cockpit dot
+  const dotGeo = new THREE.CircleGeometry(0.025, 12);
+  const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0x40e0ff }));
+  dot.position.set(0, 0.05, 0.001);
+  panelGroup.add(dot);
+
+  viewGroup.add(panelGroup);
+  viewPositionsXYZ.push(panelGroup.position.clone());
+
+  // Add a thin "camera axis" line from each view to its position label
+  const lblGroup = new THREE.Group();
+  lblGroup.position.set(v.dx * 0.55, 0.95, v.dz * 0.55);
+  const tagBg = new THREE.Mesh(
+    new THREE.BoxGeometry(0.10, 0.05, 0.005),
+    new THREE.MeshBasicMaterial({ color: v.color })
+  );
+  lblGroup.add(tagBg);
+  viewGroup.add(lblGroup);
+}
+ship.add(viewGroup);
+
+// ===== Cross-view fusion wires (Vista3D unique feature) =====
+// Curved colored lines connecting each view panel to the ship's center.
+const fusionColors = [0xff6680, 0x80a0ff, 0x80ff90, 0xffd060];
+for (let i = 0; i < viewPositionsXYZ.length; i++) {
+  const start = viewPositionsXYZ[i].clone();
+  start.y = 1.0; // pull slightly down to enter near the canopy
+  const end = new THREE.Vector3(0, 0.2, 0);
+  const mid = start.clone().add(end).multiplyScalar(0.5);
+  mid.y += 0.3;
+  const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+  const pts = curve.getPoints(20);
+  const geom = new THREE.BufferGeometry().setFromPoints(pts);
+  const line = new THREE.Line(geom, new THREE.LineBasicMaterial({
+    color: fusionColors[i], transparent: true, opacity: 0.75
+  }));
+  ship.add(line);
+
+  // Anchor sphere at the convergence point
+  const anchor = new THREE.Mesh(
+    new THREE.SphereGeometry(0.04, 8, 8),
+    new THREE.MeshBasicMaterial({ color: fusionColors[i] })
+  );
+  anchor.position.copy(end);
+  ship.add(anchor);
+}
+
+// ===== Internal voxel structure (Vista3D unique feature) =====
+// A small voxel-cluster inside the ship envelope hinting at the 128³ internal grid.
+const voxelGroup = new THREE.Group();
+function addVoxel(x, y, z, sx, sy, sz, mat) {
+  const geom = new THREE.BoxGeometry(sx, sy, sz);
+  const edges = new THREE.EdgesGeometry(geom);
+  const lines = new THREE.LineSegments(edges, mat);
+  lines.position.set(x, y, z);
+  voxelGroup.add(lines);
+}
+const vEdgeMat = new THREE.LineBasicMaterial({ color: 0x40e0ff, transparent: true, opacity: 0.55 });
+const vEdgeDim = new THREE.LineBasicMaterial({ color: 0x2080c0, transparent: true, opacity: 0.30 });
+// A few sparse voxels inside the cockpit/nose envelope
+const voxelCenters = [
+  [ 0.00,  0.22, -1.30,  vEdgeMat],
+  [ 0.00,  0.22, -0.90,  vEdgeMat],
+  [ 0.00,  0.22, -0.50,  vEdgeMat],
+  [ 0.10,  0.22, -0.10,  vEdgeDim],
+  [-0.10,  0.22, -0.10,  vEdgeDim],
+  [ 0.00,  0.22,  0.30,  vEdgeDim],
+  [ 0.00,  0.22,  0.70,  vEdgeDim],
+];
+for (const [x, y, z, m] of voxelCenters) addVoxel(x, y, z, 0.18, 0.18, 0.18, m);
+ship.add(voxelGroup);
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.030,
+    bevelSize: 0.030,
+    bevelSegments: 4,
+    curveSegments: 8,
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  // Accent stripe
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.014, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.007);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

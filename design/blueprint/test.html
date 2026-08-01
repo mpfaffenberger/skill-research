@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stratum — Operational intelligence for production ML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     Blueprint tokens
+     ============================================================ */
+  :root {
+    --bg:           #f6f7f9;
+    --surface:      #ffffff;
+    --fg-primary:   #11181c;
+    --fg-secondary: #5c7080;
+    --fg-hint:      rgba(92, 112, 128, 0.6);
+    --border:       #e1e8ed;
+    --border-strong:#5c7080;
+    --blue:         #215db0;
+    --blue-hover:   #18599f;
+    --blue-active:  #1a4e88;
+    --success:      #1c6e42;
+    --warning:      #c87619;
+    --danger:       #ac2f33;
+
+    --r: 2px;          /* signature corner radius — DO NOT exceed */
+    --r-card: 3px;     /* very rare card override */
+
+    --pad-section: 60px;     /* desktop section padding */
+    --pad-section-m: 40px;   /* mobile section padding */
+    --container: 1200px;
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { color: var(--blue-hover); text-decoration: underline; }
+
+  h1, h2, h3, h4, h5, h6, p { margin: 0; }
+
+  /* Tabular numerals everywhere */
+  .mono, code, .num, .stat-num, .price, table td.num,
+  .latency, .err-rate {
+    font-family: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* ============================================================
+     Layout helpers
+     ============================================================ */
+  .container {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+  @media (max-width: 720px) {
+    .container { padding: 0 20px; }
+  }
+
+  /* ============================================================
+     Buttons — 30px tall, 2px radii, 14px/500
+     ============================================================ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    border-radius: var(--r);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 80ms linear, border-color 80ms linear, color 80ms linear;
+    white-space: nowrap;
+  }
+  .btn--primary {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+  .btn--primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); color: #fff; text-decoration: none; }
+  .btn--primary:active { background: var(--blue-active); border-color: var(--blue-active); }
+
+  .btn--secondary {
+    background: #fff;
+    color: var(--fg-primary);
+    border-color: var(--border-strong);
+  }
+  .btn--secondary:hover { background: var(--bg); color: var(--fg-primary); text-decoration: none; }
+
+  .btn--lg {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  /* ============================================================
+     Tags / status — square corners, NEVER pill
+     ============================================================ */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--fg-secondary);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+  }
+  .tag--blue {
+    color: var(--blue);
+    border-color: var(--blue);
+    background: #fff;
+  }
+  .tag--solid-blue {
+    color: #fff;
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+  .tag--success {
+    color: var(--success);
+    border-color: var(--success);
+    background: #fff;
+  }
+  .tag--dot::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    background: currentColor;
+    border-radius: 0; /* square dot — square is on-brand */
+  }
+
+  /* ============================================================
+     Top nav — 50px tall, solid
+     ============================================================ */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 50px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav__inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .nav__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-primary);
+    letter-spacing: -0.005em;
+  }
+  .nav__brand:hover { text-decoration: none; color: var(--fg-primary); }
+  .nav__logo {
+    width: 20px;
+    height: 20px;
+    background: var(--blue);
+    border-radius: var(--r);
+    position: relative;
+  }
+  .nav__logo::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    background: #fff;
+    border-radius: var(--r);
+  }
+  .nav__brand-name { line-height: 1; }
+  .nav__brand-name small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--fg-secondary);
+    margin-top: 2px;
+  }
+  .nav__links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 0 auto;
+  }
+  .nav__links a {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+  }
+  .nav__links a:hover {
+    color: var(--fg-primary);
+    text-decoration: none;
+    border-bottom-color: var(--blue);
+  }
+  .nav__cta { display: flex; align-items: center; gap: 10px; }
+
+  @media (max-width: 720px) {
+    .nav__links { display: none; }
+  }
+
+  /* ============================================================
+     Hero
+     ============================================================ */
+  .hero {
+    padding: 60px 0 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero__grid {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 60px;
+    align-items: center;
+  }
+  @media (max-width: 900px) {
+    .hero__grid { grid-template-columns: 1fr; gap: 40px; }
+  }
+
+  .hero__eyebrow { margin-bottom: 16px; }
+  .hero h1 {
+    font-size: 32px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg-primary);
+    margin-bottom: 16px;
+  }
+  .hero__lede {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--fg-secondary);
+    margin-bottom: 24px;
+    max-width: 520px;
+  }
+  .hero__ctas {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .hero__meta {
+    font-size: 12px;
+    color: var(--fg-secondary);
+  }
+  .hero__meta kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: var(--r);
+    color: var(--fg-secondary);
+  }
+
+  /* Hero product mockup — "Live Telemetry" panel */
+  .mock {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+    box-shadow: 0 1px 1px rgba(16,22,26,0.04), 0 1px 4px rgba(16,22,26,0.06);
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .mock__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .mock__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg-primary);
+  }
+  .mock__title small {
+    font-weight: 400;
+    color: var(--fg-secondary);
+    margin-left: 8px;
+    font-size: 12px;
+  }
+  .mock__head .tag { font-size: 11px; }
+  .mock table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .mock th, .mock td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .mock th {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-secondary);
+    background: #fff;
+  }
+  .mock tbody tr:last-child td { border-bottom: 0; }
+  .mock td.num, .mock th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Trust bar */
+  .trust {
+    padding: 40px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .trust__label {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+  .trust__row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+    align-items: center;
+    justify-items: center;
+  }
+  @media (max-width: 720px) {
+    .trust__row { grid-template-columns: repeat(3, 1fr); gap: 24px 16px; }
+  }
+  .trust__row .logo {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-secondary);
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+  }
+  .trust__row .logo small {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--fg-hint);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .trust__row .logo:hover { color: var(--fg-primary); }
+
+  /* ============================================================
+     Pricing
+     ============================================================ */
+  .pricing {
+    padding: 80px 0;
+  }
+  .pricing__head {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .pricing__head h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 10px;
+  }
+  .pricing__head p {
+    color: var(--fg-secondary);
+    font-size: 14px;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+
+  .pricing__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .pricing__grid { grid-template-columns: 1fr; }
+  }
+
+  .tier {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+    padding: 24px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 1px rgba(16,22,26,0.04);
+    transition: box-shadow 100ms linear, border-color 100ms linear;
+  }
+  .tier:hover { box-shadow: 0 1px 2px rgba(16,22,26,0.08); }
+
+  .tier__label-row { margin-bottom: 10px; min-height: 20px; }
+  .tier__name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--fg-primary);
+    line-height: 1.25;
+    margin-bottom: 6px;
+    letter-spacing: -0.005em;
+  }
+  .tier__desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg-secondary);
+    margin-bottom: 20px;
+    min-height: 39px;
+  }
+  .tier__price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 6px;
+    color: var(--fg-primary);
+  }
+  .tier__price .amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .tier__price .unit {
+    font-size: 13px;
+    color: var(--fg-secondary);
+    font-weight: 400;
+  }
+  .tier__price-note {
+    font-size: 12px;
+    color: var(--fg-secondary);
+    margin-bottom: 20px;
+    min-height: 18px;
+  }
+  .tier__cta {
+    margin-bottom: 24px;
+    height: 40px;
+  }
+  .tier__cta.btn { width: 100%; }
+  .tier__features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    flex: 1;
+  }
+  .tier__features li {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg-primary);
+    padding: 6px 0;
+  }
+  .tier__features li::before {
+    content: "";
+    color: var(--blue);
+    font-weight: 600;
+    flex-shrink: 0;
+    width: 14px;
+    text-align: center;
+  }
+  .tier__features li.muted::before {
+    content: "—";
+    color: var(--fg-secondary);
+    font-weight: 400;
+  }
+
+  /* Recommended tier — 2px blue border + solid blue CTA + label */
+  .tier--recommended {
+    border: 2px solid var(--blue);
+    padding: 23px 19px 20px; /* compensate for the thicker border */
+    box-shadow: 0 1px 1px rgba(16,22,26,0.04), 0 4px 11px rgba(16,22,26,0.08);
+  }
+  .tier--recommended .tier__cta { background: var(--blue); }
+  .tier--recommended:hover { box-shadow: 0 1px 2px rgba(16,22,26,0.08), 0 6px 16px rgba(16,22,26,0.1); }
+
+  /* ============================================================
+     Stats strip
+     ============================================================ */
+  .stats {
+    padding: 60px 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .stats__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+  .stats__cell {
+    padding: 0 20px;
+    border-right: 1px solid var(--border);
+  }
+  .stats__cell:first-child { padding-left: 0; }
+  .stats__cell:last-child { border-right: 0; padding-right: 0; }
+  @media (max-width: 720px) {
+    .stats__grid { grid-template-columns: repeat(2, 1fr); gap: 30px 20px; }
+    .stats__cell { border-right: 0; padding: 0; }
+    .stats__cell:nth-child(odd) { padding-right: 10px; }
+    .stats__cell:nth-child(even) { padding-left: 10px; }
+  }
+  .stats__num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--fg-primary);
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats__num small {
+    font-size: 16px;
+    color: var(--fg-secondary);
+    font-weight: 400;
+    margin-left: 2px;
+  }
+  .stats__label {
+    font-size: 13px;
+    color: var(--fg-secondary);
+    line-height: 1.4;
+  }
+
+  /* ============================================================
+     FAQ
+     ============================================================ */
+  .faq {
+    padding: 80px 0;
+  }
+  .faq__head {
+    margin-bottom: 30px;
+    max-width: 600px;
+  }
+  .faq__head h2 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 10px;
+  }
+  .faq__head p { color: var(--fg-secondary); font-size: 14px; }
+  .faq__list {
+    border-top: 1px solid var(--border);
+  }
+  .faq__item {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+  }
+  .faq__q {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-primary);
+    margin-bottom: 6px;
+  }
+  .faq__a {
+    font-size: 13px;
+    color: var(--fg-secondary);
+    line-height: 1.55;
+    max-width: 720px;
+  }
+
+  /* ============================================================
+     Footer CTA band (dark) + sitemap
+     ============================================================ */
+  .cta-band {
+    background: #252a31;
+    color: var(--bg);
+    padding: 50px 0;
+    border-top: 1px solid #404854;
+  }
+  .cta-band__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+  .cta-band h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .cta-band p { font-size: 13px; color: #abb3bf; }
+  .cta-band__ctas { display: flex; gap: 10px; }
+  .cta-band__ctas .btn--primary { border-color: var(--blue); background: var(--blue); }
+
+  .footer {
+    background: #1c2127;
+    color: #abb3bf;
+    padding: 50px 0 30px;
+    border-top: 1px solid #404854;
+  }
+  .footer__grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 40px;
+  }
+  @media (max-width: 900px) {
+    .footer__grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .footer__grid { grid-template-columns: 1fr; }
+  }
+  .footer__col h4 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .footer__col ul { list-style: none; padding: 0; margin: 0; }
+  .footer__col li { margin-bottom: 8px; }
+  .footer__col a {
+    color: #abb3bf;
+    font-size: 13px;
+  }
+  .footer__col a:hover { color: #fff; text-decoration: none; }
+  .footer__brand {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .footer__brand-mark {
+    width: 20px;
+    height: 20px;
+    background: var(--blue);
+    border-radius: var(--r);
+  }
+  .footer__tag {
+    font-size: 12px;
+    color: #abb3bf;
+    line-height: 1.5;
+    max-width: 280px;
+    margin-bottom: 16px;
+  }
+  .footer__legal {
+    border-top: 1px solid #404854;
+    padding-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: #738091;
+  }
+  .footer__legal a { color: #abb3bf; }
+  .footer__legal a:hover { color: #fff; text-decoration: none; }
+
+  /* Compliance pills row */
+  .compliance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .compliance .tag {
+    background: transparent;
+    border-color: #404854;
+    color: #abb3bf;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<nav class="nav">
+  <div class="container nav__inner">
+    <a class="nav__brand" href="#">
+      <span class="nav__logo" aria-hidden="true"></span>
+      <span class="nav__brand-name">
+        Stratum
+        <small>v3.2 · production</small>
+      </span>
+    </a>
+    <div class="nav__links">
+      <a href="#">Product</a>
+      <a href="#">Docs</a>
+      <a href="#">Customers</a>
+      <a href="#">Pricing</a>
+      <a href="#">Changelog</a>
+    </div>
+    <div class="nav__cta">
+      <a href="#" class="btn btn--secondary">Sign in</a>
+      <a href="#" class="btn btn--primary">Get started</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <div class="hero__eyebrow">
+        <span class="tag tag--blue tag--dot">AI Control Plane</span>
+      </div>
+      <h1>Operational intelligence for production ML.</h1>
+      <p class="hero__lede">
+        Stratum is the AI control plane for production ML systems. Monitor model performance, detect drift, trace requests, and remediate issues across your entire model fleet — in one place.
+      </p>
+      <div class="hero__ctas">
+        <a href="#" class="btn btn--primary btn--lg">Start free trial</a>
+        <a href="#" class="btn btn--secondary btn--lg">View documentation</a>
+      </div>
+      <p class="hero__meta">
+        14-day trial · No credit card required · Press <kbd>⌘</kbd><kbd>K</kbd> for the command palette
+      </p>
+    </div>
+
+    <div class="hero__viz">
+      <div class="mock" role="img" aria-label="Product UI preview showing live telemetry">
+        <div class="mock__head">
+          <div class="mock__title">live.telemetry <small>last 5 minutes</small></div>
+          <span class="tag tag--dot tag--success">all systems operational</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>service</th>
+              <th class="num">p95 latency</th>
+              <th class="num">err rate</th>
+              <th>status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>api-gateway</td>
+              <td class="num">142<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.03%</td>
+              <td><span class="tag tag--dot" style="color:var(--success);border-color:var(--success)">healthy</span></td>
+            </tr>
+            <tr>
+              <td>postgres-primary</td>
+              <td class="num">8<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.00%</td>
+              <td><span class="tag tag--dot" style="color:var(--success);border-color:var(--success)">healthy</span></td>
+            </tr>
+            <tr>
+              <td>redis-cache</td>
+              <td class="num">1<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.00%</td>
+              <td><span class="tag tag--dot" style="color:var(--success);border-color:var(--success)">healthy</span></td>
+            </tr>
+            <tr>
+              <td>worker-pool</td>
+              <td class="num">89<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.01%</td>
+              <td><span class="tag tag--dot" style="color:var(--success);border-color:var(--success)">healthy</span></td>
+            </tr>
+            <tr>
+              <td>embed-worker</td>
+              <td class="num">312<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.08%</td>
+              <td><span class="tag tag--dot" style="color:var(--warning);border-color:var(--warning)">degraded</span></td>
+            </tr>
+            <tr>
+              <td>mlflow-registry</td>
+              <td class="num">28<small style="color:var(--fg-secondary)"> ms</small></td>
+              <td class="num">0.02%</td>
+              <td><span class="tag tag--dot" style="color:var(--success);border-color:var(--success)">healthy</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TRUST BAR
+     ============================================================ -->
+<section class="trust">
+  <div class="container">
+    <div class="trust__label">Trusted by infrastructure teams at</div>
+    <div class="trust__row">
+      <div class="logo">ACUITY<small>banking</small></div>
+      <div class="logo">NORTHWIND<small>logistics</small></div>
+      <div class="logo">HELIOS<small>energy</small></div>
+      <div class="logo">VAULT&shy;WORKS<small>fintech</small></div>
+      <div class="logo">PARABOLA<small>analytics</small></div>
+      <div class="logo">KEYSTONE<small>insurance</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PRICING
+     ============================================================ -->
+<section class="pricing">
+  <div class="container">
+    <div class="pricing__head">
+      <h2>Pricing</h2>
+      <p>Transparent, per-host pricing. No data egress fees. No model fine-tuning tax.</p>
+    </div>
+
+    <div class="pricing__grid">
+
+      <!-- STARTER -->
+      <div class="tier">
+        <div class="tier__label-row"></div>
+        <h3 class="tier__name">Starter</h3>
+        <p class="tier__desc">For small teams getting started with model observability.</p>
+        <div class="tier__price">
+          <span class="amount">$0</span>
+          <span class="unit">/ month</span>
+        </div>
+        <p class="tier__price-note">Up to 5 hosts · 1M events</p>
+        <a href="#" class="btn btn--secondary tier__cta btn--lg">Start free</a>
+        <ul class="tier__features">
+          <li>1 monitored project</li>
+          <li>5 GB log retention</li>
+          <li>Community Slack support</li>
+          <li>1 user seat</li>
+          <li class="muted">Custom alert routing</li>
+          <li class="muted">SAML / SSO</li>
+          <li class="muted">SOC 2 report access</li>
+        </ul>
+      </div>
+
+      <!-- PROFESSIONAL — RECOMMENDED -->
+      <div class="tier tier--recommended">
+        <div class="tier__label-row">
+          <span class="tag tag--solid-blue" style="font-size:11px">Most popular</span>
+        </div>
+        <h3 class="tier__name">Professional</h3>
+        <p class="tier__desc">For production teams running multiple models at scale.</p>
+        <div class="tier__price">
+          <span class="amount">$199</span>
+          <span class="unit">/ month</span>
+        </div>
+        <p class="tier__price-note">Per host · billed annually</p>
+        <a href="#" class="btn btn--primary tier__cta btn--lg">Start 14-day trial</a>
+        <ul class="tier__features">
+          <li>Unlimited projects</li>
+          <li>30 day log retention</li>
+          <li>Email &amp; Slack support, &lt; 4h SLA</li>
+          <li>10 user seats included</li>
+          <li>Custom alert routing</li>
+          <li>SAML / SSO</li>
+          <li class="muted">SOC 2 report access</li>
+        </ul>
+      </div>
+
+      <!-- ENTERPRISE -->
+      <div class="tier">
+        <div class="tier__label-row"></div>
+        <h3 class="tier__name">Enterprise</h3>
+        <p class="tier__desc">For platform teams with custom security &amp; compliance needs.</p>
+        <div class="tier__price">
+          <span class="amount" style="font-size:20px">Custom</span>
+        </div>
+        <p class="tier__price-note">Volume &amp; on-prem available</p>
+        <a href="#" class="btn btn--secondary tier__cta btn--lg">Contact sales</a>
+        <ul class="tier__features">
+          <li>Unlimited everything</li>
+          <li>Custom log retention</li>
+          <li>Dedicated CSM &amp; 1h SLA</li>
+          <li>Unlimited user seats</li>
+          <li>Custom alert routing</li>
+          <li>SAML / SSO + SCIM</li>
+          <li>SOC 2 II report + audits</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     STATS
+     ============================================================ -->
+<section class="stats">
+  <div class="container">
+    <div class="stats__grid">
+      <div class="stats__cell">
+        <div class="stats__num">4.2<small>B+</small></div>
+        <div class="stats__label">Inference events ingested per day</div>
+      </div>
+      <div class="stats__cell">
+        <div class="stats__num">99.99<small>%</small></div>
+        <div class="stats__label">Platform uptime, trailing 90 days</div>
+      </div>
+      <div class="stats__cell">
+        <div class="stats__num">&lt; 50<small>ms</small></div>
+        <div class="stats__label">p95 ingest-to-query latency</div>
+      </div>
+      <div class="stats__cell">
+        <div class="stats__num">SOC<small> 2 II</small></div>
+        <div class="stats__label">Type II audited annually</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FAQ
+     ============================================================ -->
+<section class="faq">
+  <div class="container">
+    <div class="faq__head">
+      <h2>Frequently asked</h2>
+      <p>Common questions about pricing, deployment, and compliance.</p>
+    </div>
+    <div class="faq__list">
+      <div class="faq__item">
+        <div class="faq__q">How is "per host" calculated?</div>
+        <div class="faq__a">A host is any compute instance — VM, pod, or bare-metal node — that sends telemetry to Stratum in a given billing cycle. Self-spawning sidecars (DaemonSets, etc.) on the same host count as one host.</div>
+      </div>
+      <div class="faq__item">
+        <div class="faq__q">Can I run Stratum on-premises?</div>
+        <div class="faq__a">Yes. Enterprise deployments include an air-gapped Helm chart and an on-prem control plane. Most customers start with our hosted cloud and migrate later without re-instrumenting their services.</div>
+      </div>
+      <div class="faq__item">
+        <div class="faq__q">What happens to my data on the Starter plan?</div>
+        <div class="faq__a">Starter data is retained for 5 days and capped at 1M events per month. Events are never sold or used for training third-party models. Upgrade any time to extend retention and unlock SAML / SSO.</div>
+      </div>
+      <div class="faq__item">
+        <div class="faq__q">Do you offer a non-profit or academic discount?</div>
+        <div class="faq__a">Yes. Verified academic and 501(c)(3) institutions receive 50% off Professional for the lifetime of the account. Contact sales with your .edu or IRS documentation.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA BAND
+     ============================================================ -->
+<section class="cta-band">
+  <div class="container cta-band__inner">
+    <div>
+      <h2>Ready to get started?</h2>
+      <p>Spin up your first monitored model in under 10 minutes.</p>
+    </div>
+    <div class="cta-band__ctas">
+      <a href="#" class="btn btn--primary btn--lg">Start free trial</a>
+      <a href="#" class="btn btn--secondary btn--lg">Book a demo</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__col">
+        <div class="footer__brand">
+          <span class="footer__brand-mark" aria-hidden="true"></span>
+          Stratum
+        </div>
+        <p class="footer__tag">Operational intelligence for production ML. Built for engineers, trusted by platform teams.</p>
+        <div class="compliance" aria-label="Compliance">
+          <span class="tag">SOC 2 II</span>
+          <span class="tag">GDPR</span>
+          <span class="tag">ISO 27001</span>
+          <span class="tag">HIPAA</span>
+          <span class="tag">CCPA</span>
+          <span class="tag">PCI DSS</span>
+        </div>
+      </div>
+      <div class="footer__col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#">Overview</a></li>
+          <li><a href="#">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Status</a></li>
+          <li><a href="#">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Docs</h4>
+        <ul>
+          <li><a href="#">Quickstart</a></li>
+          <li><a href="#">API reference</a></li>
+          <li><a href="#">SDKs</a></li>
+          <li><a href="#">Integrations</a></li>
+          <li><a href="#">CLI</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Customers</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Press</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+          <li><a href="#">Security</a></li>
+          <li><a href="#">DPA</a></li>
+          <li><a href="#">Cookies</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__legal">
+      <span>© 2025 Stratum, Inc. · 1234 Market Street, San Francisco, CA</span>
+      <span>
+        <a href="#">Status</a> ·
+        <a href="#">Sitemap</a> ·
+        <a href="#">v3.2.1</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bolt3D — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.25); z-index: 10; max-width: 360px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,180,255,.15); border: 1px solid rgba(120,180,255,.3); }
+  #info .accent { color: #5f8; }
+  #speedo { position: fixed; bottom: 12px; right: 12px; background: rgba(0,0,0,.75); padding: 10px 14px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255,200,80,.25); z-index: 10; font-size: 12px; color: #ffc850; min-width: 200px; }
+  #speedo h2 { margin: 0 0 6px 0; font-size: 12px; color: #ffc850; font-weight: 600; }
+  #speedo .bar { height: 8px; background: rgba(255,200,80,.15); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  #speedo .fill { height: 100%; background: #ffc850; width: 0%; transition: width 0.3s; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Bolt3D — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, distilled feedforward, MIT license"</div>
+  <div class="meta">v1 (2026) — Distilled feedforward • TripoSR speed + TRELLIS quality via knowledge distillation</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag">2K PBR</span>
+    <span class="tag accent">+ single-pass</span>
+    <span class="tag accent">+ distilled</span>
+    <span class="tag accent">+ deterministic</span>
+  </div>
+</div>
+<div id="speedo">
+  <h2> Bolt3D Speed Gauge</h2>
+  <div>Single forward pass, no diffusion loop</div>
+  <div class="bar"><div class="fill" id="speedFill"></div></div>
+  <div style="margin-top:4px;font-size:11px;opacity:0.7;">vs TRELLIS v5: ~10× faster (1-3s vs 20-30s)</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// NOTE: This viewer is procedural (Three.js primitives) — no real Bolt3D inference.
+// The single-pass feedforward metaphor is illustrated via the speed gauge + simpler architecture.
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ===== Bolt3D unique feature: Single-pass feedforward (no diffusion loop) =====
+// Show a simplified, lighter architecture diagram — single pass vs cascaded.
+
+// A simple "feedforward indicator": one bold arrow going through the model
+// (vs diffusion loop arrows).
+const feedforwardGroup = new THREE.Group();
+
+// Bold "Bolt3D" arrow banner
+const arrowGeom = new THREE.BoxGeometry(1.2, 0.15, 0.05);
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffc850, transparent: true, opacity: 0.85 });
+const arrow = new THREE.Mesh(arrowGeom, arrowMat);
+arrow.position.set(0, 1.5, 0);
+feedforwardGroup.add(arrow);
+
+// "INPUT → OUTPUT" labels via thin lines
+const inputLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-1.5, 1.5, 0),
+    new THREE.Vector3(-0.6, 1.5, 0)
+  ]),
+  new THREE.LineBasicMaterial({ color: 0x80ffd0, transparent: true, opacity: 0.8 })
+);
+feedforwardGroup.add(inputLine);
+
+const outputLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0.6, 1.5, 0),
+    new THREE.Vector3(1.5, 1.5, 0)
+  ]),
+  new THREE.LineBasicMaterial({ color: 0xff5fc8, transparent: true, opacity: 0.8 })
+);
+feedforwardGroup.add(outputLine);
+
+// Lightning bolt accent (single-pass speed)
+const boltGroup = new THREE.Group();
+const boltShape = new THREE.Shape();
+boltShape.moveTo(-0.05, 0.10);
+boltShape.lineTo(0.05, 0.10);
+boltShape.lineTo(-0.05, -0.05);
+boltShape.lineTo(0.05, -0.05);
+boltShape.lineTo(-0.05, -0.10);
+boltShape.lineTo(0.05, 0.05);
+boltShape.lineTo(-0.05, 0.05);
+boltShape.lineTo(-0.05, 0.10);
+const boltGeom = new THREE.ExtrudeGeometry(boltShape, { depth: 0.03, bevelEnabled: false });
+const boltMesh = new THREE.Mesh(boltGeom, new THREE.MeshBasicMaterial({ color: 0xffc850, transparent: true, opacity: 0.9 }));
+boltMesh.position.set(-1.5, 1.5, 0.05);
+boltGroup.add(boltMesh);
+feedforwardGroup.add(boltGroup);
+
+ship.add(feedforwardGroup);
+
+// Coordinate axes (small triad upper-left of ship)
+function addAxis(origin, dir, color, len) {
+  const geom = new THREE.BufferGeometry().setFromPoints([
+    origin,
+    origin.clone().add(dir.clone().multiplyScalar(len))
+  ]);
+  return new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+}
+const axesOrigin = new THREE.Vector3(-1.7, 1.2, -0.8);
+ship.add(addAxis(axesOrigin, new THREE.Vector3(1,0,0), 0xff4060, 0.6));
+ship.add(addAxis(axesOrigin, new THREE.Vector3(0,1,0), 0x40ff60, 0.6));
+ship.add(addAxis(axesOrigin, new THREE.Vector3(0,0,1), 0x4090ff, 0.6));
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.030,
+    bevelSize: 0.030,
+    bevelSegments: 4,
+    curveSegments: 8,
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.014, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.007);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+// Speed gauge animation — fill bar over 2 seconds
+setTimeout(() => {
+  document.getElementById('speedFill').style.width = '90%';
+}, 200);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

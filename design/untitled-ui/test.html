@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Helix — AI customer support automation for B2B SaaS</title>
+<meta name="description" content="Resolve 60% of support tickets automatically. Helix is the AI support platform built for B2B SaaS teams." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* =========================================================
+   Untitled UI design system
+   - Sophisticated neutrals + single accent
+   - Inter everywhere (no display face)
+   - Restrained palette: gray-* + indigo-600
+   ========================================================= */
+
+:root {
+  /* Surfaces */
+  --bg:           #FFFFFF;        /* page white */
+  --bg-alt:       #F9FAFB;        /* gray-50 alternating */
+  --bg-tint:      #EEF2FF;        /* indigo-50 */
+
+  /* Foreground scale (per Untitled UI — gray-700 carries body, gray-900 reserved for headings) */
+  --fg:           #111827;        /* gray-900 headings */
+  --fg-body:      #374151;        /* gray-700 body */
+  --fg-muted:     #6B7280;        /* gray-500 muted */
+  --fg-sub:       #9CA3AF;        /* gray-400 low-emphasis */
+
+  /* Lines */
+  --border:       #E5E7EB;        /* gray-200 hairline */
+  --border-soft:  #E5E7EB;        /* same; reserved token */
+
+  /* Accent (single) */
+  --accent:       #4F46E5;        /* indigo-600 */
+  --accent-hover: #4338CA;        /* indigo-700 */
+  --accent-tint:  #EEF2FF;        /* indigo-50 */
+
+  /* Status (used minimally — only inside mockup, never as brand color) */
+  --green-500:    #10B981;
+  --green-50:     #ECFDF5;
+  --green-700:    #047857;
+  --amber-500:    #F59E0B;
+  --amber-50:     #FFFBEB;
+  --amber-700:    #B45309;
+  --red-500:      #EF4444;
+  --red-50:       #FEF2F2;
+  --red-700:      #B91C1C;
+
+  /* Layout */
+  --maxw: 1280px;
+  --pad:  clamp(20px, 4vw, 48px);
+
+  /* Type */
+  --t-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Radius — Untitled UI scale (6/8/12) */
+  --r-sm:   6px;
+  --r-md:   8px;
+  --r-lg:   12px;
+  --r-xl:   12px;
+  --r-pill: 999px;
+
+  /* Shadow — Untitled UI single-rgba scale */
+  --sh-card:       0 1px 2px rgba(0,0,0,0.04);
+  --sh-hover:      0 2px 6px rgba(0,0,0,0.06);
+  --sh-recommended:0 4px 12px rgba(0,0,0,0.08);
+  --sh-modal:      0 10px 25px rgba(0,0,0,0.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body {
+  font-family: var(--t-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-body);
+  background: var(--bg);
+  font-feature-settings: "ss01", "cv11";
+}
+.tabular { font-variant-numeric: tabular-nums; }
+
+a { color: inherit; text-decoration: none; }
+img, svg { max-width: 100%; display: block; }
+button { font-family: inherit; cursor: pointer; }
+
+/* Container */
+.container {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding-left: var(--pad);
+  padding-right: var(--pad);
+}
+
+/* =========================================================
+   Nav
+   ========================================================= */
+.nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: saturate(180%) blur(8px);
+  -webkit-backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.brand-mark {
+  width: 22px; height: 22px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  display: grid; place-items: center;
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.brand-mark--alt {
+  background: var(--fg);
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.nav-links a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: color 0.15s;
+}
+.nav-links a:hover { color: var(--fg); }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.link-quiet {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: color 0.15s;
+}
+.link-quiet:hover { color: var(--fg); }
+
+/* =========================================================
+   Buttons (6px radius per Untitled UI)
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  gap: 8px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.btn-primary {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline {
+  background: white;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.btn-outline:hover {
+  border-color: var(--fg-sub);
+  background: var(--bg-alt);
+}
+.btn-lg {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+/* =========================================================
+   Hero (asymmetric 2-col)
+   ========================================================= */
+.hero {
+  padding: 96px 0 80px;
+  border-bottom: 1px solid var(--border);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+.eyebrow .dot {
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.hero h1 {
+  font-size: clamp(40px, 5.2vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  margin: 0 0 20px;
+  color: var(--fg);
+}
+.hero-sub {
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--fg-body);
+  max-width: 540px;
+  margin: 0 0 32px;
+}
+.hero-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-cta .meta {
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin: 0;
+}
+.hero-trust-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+.hero-trust-row .avatars {
+  display: flex;
+}
+.hero-trust-row .avatars > div {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid white;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  margin-left: -8px;
+}
+.hero-trust-row .avatars > div:first-child { margin-left: 0; }
+.hero-trust-row .avatars > div:nth-child(1) { background: #6366F1; }
+.hero-trust-row .avatars > div:nth-child(2) { background: #8B5CF6; }
+.hero-trust-row .avatars > div:nth-child(3) { background: #EC4899; }
+.hero-trust-row .avatars > div:nth-child(4) { background: #14B8A6; }
+.hero-trust-row .label {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.hero-trust-row .label strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* Product mockup (Untitled UI uses 12px radius for hero images) */
+.mockup {
+  position: relative;
+  border-radius: var(--r-lg);
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-modal);
+  overflow: hidden;
+  transform: rotate(0.5deg);
+}
+.mockup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+.mockup-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.mockup-filters {
+  display: flex;
+  gap: 6px;
+}
+.mockup-filter {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: white;
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+}
+.mockup-filter.active {
+  background: var(--accent-tint);
+  color: var(--accent);
+  border-color: transparent;
+}
+.mockup-body {
+  padding: 8px 0;
+}
+.ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.ticket:last-of-type { border-bottom: none; }
+.ticket-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ticket-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ticket-status.auto   { background: var(--green-500); }
+.ticket-status.routed { background: var(--amber-500); }
+.ticket-status.new    { background: var(--accent); }
+.ticket-status.wait   { background: var(--red-500); }
+.ticket-label {
+  font-weight: 500;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticket-label .sub {
+  font-weight: 400;
+  color: var(--fg-muted);
+  margin-left: 6px;
+}
+.ticket-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+.ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.ticket-pill.ai { background: var(--accent-tint); color: var(--accent); }
+.ticket-pill.muted { background: var(--bg-alt); color: var(--fg-muted); }
+.ticket-pill.green { background: var(--green-50); color: var(--green-700); }
+.ticket-pill.amber { background: var(--amber-50); color: var(--amber-700); }
+.ticket-pill.red { background: var(--red-50); color: var(--red-700); }
+
+.summary {
+  margin: 16px 20px 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-alt);
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+.summary-row strong {
+  color: var(--fg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.summary svg {
+  width: 100%;
+  height: 56px;
+  display: block;
+}
+.summary .grid-line { stroke: var(--border); stroke-width: 1; }
+.summary polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
+.summary .area { fill: var(--accent-tint); }
+
+/* =========================================================
+   Logo bar
+   ========================================================= */
+.logos {
+  padding: 56px 0;
+  border-bottom: 1px solid var(--border);
+}
+.logos-label {
+  text-align: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-bottom: 32px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.logos-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  gap: 32px;
+}
+.logo {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg-sub);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.logo .serif { font-family: Georgia, serif; font-style: italic; font-weight: 500; }
+.logo .bold { font-weight: 700; letter-spacing: 0.02em; }
+.logo svg { display: block; margin: 0 auto; }
+
+/* =========================================================
+   Section header
+   ========================================================= */
+.section {
+  padding: 96px 0;
+  border-bottom: 1px solid var(--border);
+}
+.section--alt { background: var(--bg-alt); }
+.section-head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 64px;
+}
+.section-eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+  display: block;
+}
+.section-head h2 {
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: var(--fg);
+}
+.section-head p {
+  font-size: 17px;
+  color: var(--fg-muted);
+  margin: 0 auto;
+  max-width: 620px;
+  line-height: 1.55;
+}
+
+/* =========================================================
+   Stats strip
+   ========================================================= */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  padding: 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+.stat {
+  text-align: center;
+  padding: 8px 16px;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child { border-right: none; }
+.stat-num {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.stat-lbl {
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-top: 8px;
+}
+
+/* =========================================================
+   Pricing grid
+   ========================================================= */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.tier {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  transition: box-shadow 0.2s;
+}
+.tier:hover { box-shadow: var(--sh-card); }
+.tier .badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.tier-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+.tier-desc {
+  font-size: 14px;
+  color: var(--fg-muted);
+  min-height: 44px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+.tier-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.tier-price .amount {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--fg);
+}
+.tier-price .currency {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.tier-price .cadence {
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-left: 4px;
+}
+.tier-price .custom {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+.tier-billed {
+  font-size: 13px;
+  color: var(--fg-sub);
+  margin-bottom: 28px;
+}
+.tier-cta {
+  display: block;
+  width: 100%;
+  margin-bottom: 28px;
+}
+.tier-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+}
+.tier-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--fg-body);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.tier-features li .check {
+  flex: 0 0 16px;
+  width: 16px; height: 16px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.tier-features li .check svg { width: 10px; height: 10px; }
+.tier--featured {
+  border: 2px solid var(--accent);
+  box-shadow: var(--sh-recommended);
+  transform: translateY(-8px);
+  background: white;
+}
+.tier--featured .tier-name { color: var(--accent); }
+
+/* =========================================================
+   Trust row (quote + compliance)
+   ========================================================= */
+.trust-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  margin-top: 80px;
+}
+.quote-card {
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: white;
+}
+.quote-mark {
+  display: block;
+  font-size: 36px;
+  line-height: 1;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 12px;
+  font-family: Georgia, serif;
+}
+.quote-card blockquote {
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 500;
+  margin: 0 0 24px;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.quote-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #818CF8, #4F46E5);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.author-info {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.author-info .name {
+  font-weight: 600;
+  color: var(--fg);
+}
+.author-info .role {
+  color: var(--fg-muted);
+}
+
+.compliance {
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+  display: flex;
+  flex-direction: column;
+}
+.compliance-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-muted);
+}
+.compliance-head svg { width: 14px; height: 14px; color: var(--accent); }
+.compliance-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.comp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+  background: white;
+}
+.comp-pill::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--green-500);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.compliance-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+.compliance-foot a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* =========================================================
+   Footer (4 cols + brand)
+   ========================================================= */
+.footer {
+  padding: 64px 0 48px;
+  background: white;
+  border-top: 1px solid var(--border);
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 48px;
+}
+.footer-brand p {
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin: 16px 0 0;
+  max-width: 280px;
+  line-height: 1.5;
+}
+.footer-col h5 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0 0 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.footer-col a {
+  display: block;
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  transition: color 0.15s;
+}
+.footer-col a:hover { color: var(--fg); }
+.footer-bot {
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.footer-bot .meta { display: flex; gap: 24px; }
+.footer-bot .meta a:hover { color: var(--fg); }
+.footer-bot .status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.footer-bot .status::before {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green-500);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 980px) {
+  .nav-links { display: none; }
+  .hero { padding: 64px 0 56px; }
+  .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+  .mockup { transform: none; }
+  .logos-row { grid-template-columns: repeat(3, 1fr); gap: 32px; row-gap: 28px; }
+  .stats-strip { grid-template-columns: repeat(2, 1fr); gap: 32px 0; }
+  .stat { border-right: none; padding: 12px 8px; }
+  .stat:nth-child(2) { border-right: none; }
+  .pricing-grid { grid-template-columns: 1fr; gap: 16px; }
+  .tier--featured { transform: none; order: -1; }
+  .trust-row { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+}
+@media (max-width: 600px) {
+  .section { padding: 64px 0; }
+  .hero { padding: 48px 0 32px; }
+  .stats-strip { padding: 24px 16px; }
+  .footer-bot { flex-direction: column; gap: 16px; align-items: flex-start; }
+  .footer-bot .meta { flex-wrap: wrap; gap: 12px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     Nav
+     ========================================================= -->
+<div class="nav-wrap">
+  <div class="container nav">
+    <a href="#" class="brand" aria-label="Helix home">
+      <span class="brand-mark">H</span>
+      Helix
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Product</a>
+      <a href="#">Solutions</a>
+      <a href="#">Pricing</a>
+      <a href="#">Customers</a>
+      <a href="#">Docs</a>
+      <a href="#">Changelog</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="#" class="link-quiet">Sign in</a>
+      <a href="#" class="btn btn-primary">Start free</a>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     Hero (asymmetric 2-col)
+     ========================================================= -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> New · GPT-5 resolution engine</div>
+      <h1>Resolve support tickets before they hit your inbox.</h1>
+      <p class="hero-sub">Helix is the AI support platform built for B2B SaaS teams. Auto-resolve 60% of incoming requests, deflect common questions, and route the rest to the right human — every time.</p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-primary btn-lg">Start free trial</a>
+        <a href="#" class="btn btn-outline btn-lg">Watch 2-min demo →</a>
+      </div>
+      <div class="hero-trust-row">
+        <div class="avatars" aria-hidden="true">
+          <div>MR</div><div>JS</div><div>AT</div><div>KW</div>
+        </div>
+        <div class="label"><strong>2,400+</strong> support teams ship faster with Helix</div>
+      </div>
+    </div>
+    <div>
+      <div class="mockup" role="img" aria-label="Helix inbox dashboard showing auto-resolved tickets">
+        <div class="mockup-head">
+          <div class="mockup-title">Live inbox</div>
+          <div class="mockup-filters">
+            <span class="mockup-filter active">All</span>
+            <span class="mockup-filter">Mine</span>
+            <span class="mockup-filter">Routed</span>
+          </div>
+        </div>
+        <div class="mockup-body">
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status auto" aria-hidden="true"></span>
+              <span class="ticket-label">Reset password for <span class="sub">Linewise</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill ai">AI resolved</span>
+              <span>2m</span>
+            </div>
+          </div>
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status routed" aria-hidden="true"></span>
+              <span class="ticket-label">Invoice question <span class="sub">Strata</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill muted">Routed</span>
+              <span>4m</span>
+            </div>
+          </div>
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status auto" aria-hidden="true"></span>
+              <span class="ticket-label">API rate limit inquiry <span class="sub">Northwind</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill ai">AI resolved</span>
+              <span>5m</span>
+            </div>
+          </div>
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status wait" aria-hidden="true"></span>
+              <span class="ticket-label">SSO configuration request <span class="sub">Parallax</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill amber">Waiting</span>
+              <span>11m</span>
+            </div>
+          </div>
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status new" aria-hidden="true"></span>
+              <span class="ticket-label">Webhook delivery failure <span class="sub">Anchor</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill ai">AI resolving</span>
+              <span>just now</span>
+            </div>
+          </div>
+          <div class="ticket">
+            <div class="ticket-info">
+              <span class="ticket-status auto" aria-hidden="true"></span>
+              <span class="ticket-label">Billing dispute <span class="sub">Meridian</span></span>
+            </div>
+            <div class="ticket-meta">
+              <span class="ticket-pill green">Closed</span>
+              <span>3m</span>
+            </div>
+          </div>
+        </div>
+        <div class="summary">
+          <div class="summary-row">
+            <span>Resolution rate · 30 days</span>
+            <strong>63% target</strong>
+          </div>
+          <svg viewBox="0 0 320 56" preserveAspectRatio="none">
+            <line class="grid-line" x1="0" y1="38" x2="320" y2="38" stroke-dasharray="2 4"/>
+            <polygon class="area" points="0,42 24,38 48,40 72,32 96,30 120,28 144,22 168,24 192,16 216,18 240,12 264,10 288,8 320,6 320,56 0,56"/>
+            <polyline points="0,42 24,38 48,40 72,32 96,30 120,28 144,22 168,24 192,16 216,18 240,12 264,10 288,8 320,6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     Logo bar
+     ========================================================= -->
+<section class="logos" aria-label="Trusted by">
+  <div class="container">
+    <div class="logos-label">Trusted by support teams at</div>
+    <div class="logos-row">
+      <div class="logo"><span class="serif">Linewise</span></div>
+      <div class="logo"><span class="bold">STRATA</span></div>
+      <div class="logo">Northwind</div>
+      <div class="logo">PARALLAX</div>
+      <div class="logo">Anchor</div>
+      <div class="logo">Meridian</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     Pricing
+     ========================================================= -->
+<section class="section section--alt" id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-eyebrow">Pricing</span>
+      <h2>Predictable pricing that scales with your team.</h2>
+      <p>Start free for 14 days. Upgrade when you're ready. No surprise charges, ever.</p>
+    </div>
+
+    <div class="pricing-grid">
+      <!-- Starter -->
+      <div class="tier">
+        <div class="tier-name">Starter</div>
+        <div class="tier-desc">For founders validating a support motion with a small team.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount">0</span>
+          <span class="cadence">/month</span>
+        </div>
+        <div class="tier-billed">Free forever · Up to 3 seats</div>
+        <a href="#" class="btn btn-outline tier-cta">Start free</a>
+        <ul class="tier-features">
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Up to 3 seats included</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> 250 tickets / month</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Email + chat channels</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Macros &amp; saved replies</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Email support · 24h response</li>
+        </ul>
+      </div>
+
+      <!-- Growth (Recommended) -->
+      <div class="tier tier--featured">
+        <span class="badge">Most popular</span>
+        <div class="tier-name">Growth</div>
+        <div class="tier-desc">For support teams that need AI to actually resolve real tickets.</div>
+        <div class="tier-price">
+          <span class="currency">$</span>
+          <span class="amount">49</span>
+          <span class="cadence">/seat/mo</span>
+        </div>
+        <div class="tier-billed">Billed annually · $588 per seat</div>
+        <a href="#" class="btn btn-primary tier-cta">Start free trial</a>
+        <ul class="tier-features">
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Unlimited seats</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Unlimited tickets</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> AI auto-resolution engine</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Slack + Teams notifications</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Custom analytics dashboards</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Priority support · &lt;4h response</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Audit log &amp; compliance reports</li>
+        </ul>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="tier">
+        <div class="tier-name">Enterprise</div>
+        <div class="tier-desc">For multi-team orgs that need SSO, custom roles, and a real SLA.</div>
+        <div class="tier-price">
+          <span class="custom">Custom</span>
+        </div>
+        <div class="tier-billed">Volume pricing · Annual contracts</div>
+        <a href="#" class="btn btn-outline tier-cta">Talk to sales</a>
+        <ul class="tier-features">
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Everything in Growth</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> SSO + SCIM provisioning</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Custom roles &amp; permissions</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> Dedicated CSM &amp; onboarding</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> 99.99% uptime SLA</li>
+          <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg></span> On-prem data residency</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Trust row -->
+    <div class="trust-row">
+      <div class="quote-card">
+        <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+        <blockquote>Helix cut our weekly ticket triage from 90 minutes to 12. Our AI resolves the routine stuff so our humans can focus on the gnarly enterprise requests.</blockquote>
+        <div class="quote-author">
+          <div class="avatar" aria-hidden="true">MR</div>
+          <div class="author-info">
+            <div class="name">Maya Rios</div>
+            <div class="role">VP Support · Linewise</div>
+          </div>
+        </div>
+      </div>
+      <div class="compliance">
+        <div class="compliance-head">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5l5 2v4c0 3-2 6-5 7-3-1-5-4-5-7v-4l5-2z"/><polyline points="5,8 7,10 11,6"/></svg>
+          Compliance &amp; security
+        </div>
+        <div class="compliance-row">
+          <span class="comp-pill">SOC 2 Type II</span>
+          <span class="comp-pill">GDPR</span>
+          <span class="comp-pill">ISO 27001</span>
+          <span class="comp-pill">HIPAA</span>
+          <span class="comp-pill">CCPA</span>
+        </div>
+        <div class="compliance-foot">Audited annually by an independent third party. <a href="#">Read the report →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     Stats strip
+     ========================================================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-eyebrow">By the numbers</span>
+      <h2>The numbers your CFO will love.</h2>
+      <p>Helix replaces ticket-by-ticket human work with consistent, audited automation.</p>
+    </div>
+    <div class="stats-strip">
+      <div class="stat">
+        <div class="stat-num tabular">63%</div>
+        <div class="stat-lbl">Auto-resolution rate</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tabular">4.2m</div>
+        <div class="stat-lbl">Avg first response</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tabular">2,400</div>
+        <div class="stat-lbl">Support teams</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num tabular">99.99%</div>
+        <div class="stat-lbl">Uptime SLA</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     Footer
+     ========================================================= -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="brand">
+          <span class="brand-mark brand-mark--alt">H</span>
+          Helix
+        </a>
+        <p>AI customer support built for B2B SaaS. Designed in San Francisco and Amsterdam.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <a href="#">Inbox</a>
+        <a href="#">AI engine</a>
+        <a href="#">Macros</a>
+        <a href="#">Analytics</a>
+        <a href="#">Integrations</a>
+      </div>
+      <div class="footer-col">
+        <h5>Solutions</h5>
+        <a href="#">Startups</a>
+        <a href="#">Scale-ups</a>
+        <a href="#">Enterprise</a>
+        <a href="#">Agencies</a>
+      </div>
+      <div class="footer-col">
+        <h5>Resources</h5>
+        <a href="#">Docs</a>
+        <a href="#">Changelog</a>
+        <a href="#">Blog</a>
+        <a href="#">Status</a>
+        <a href="#">Support</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About</a>
+        <a href="#">Customers</a>
+        <a href="#">Careers</a>
+        <a href="#">Press</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bot">
+      <div class="meta">
+        <span>© 2024 Helix Labs, Inc.</span>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Security</a>
+        <a href="#">DPA</a>
+      </div>
+      <div class="status">All systems operational</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

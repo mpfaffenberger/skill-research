@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LGM — Large Geometry Model</title>
+<style>
+  body { margin: 0; background: #08080c; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255, 123, 196, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #ff7bc4; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>LGM — Large Geometry Model</h1>
+  <div>Multi-view → Gaussian splats</div>
+  <div class="meta">~5s on RTX 4090 • 3B params • MIT license</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08080c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// LGM demo: Gaussian splat cloud forming a vehicle-like shape
+const splatGroup = new THREE.Group();
+
+// Generate Gaussian splats forming a recognizable vehicle silhouette
+const splatMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+// Use a single geometry with many vertices to mimic splat cloud
+const splatGeo = new THREE.BufferGeometry();
+const positions = [];
+const colors = [];
+const sizes = [];
+
+// Body of car shape
+const carBody = [];
+for (let x = -1; x <= 1; x += 0.1) {
+  for (let y = -0.3; y <= 0.4; y += 0.1) {
+    for (let z = -0.6; z <= 0.6; z += 0.1) {
+      const dist = Math.sqrt(x*x + y*y*1.5 + z*z*0.7);
+      if (dist < 1 && Math.abs(z) < 0.5 - Math.abs(y) * 0.8) {
+        carBody.push([x, y, z]);
+      }
+    }
+  }
+}
+
+// Cabin top
+for (let x = -0.5; x <= 0.5; x += 0.1) {
+  for (let z = -0.4; z <= 0.4; z += 0.1) {
+    const y = 0.4 + Math.cos(x * 3) * 0.1;
+    if (Math.abs(x) + Math.abs(z) < 0.7) {
+      carBody.push([x, y, z]);
+    }
+  }
+}
+
+// Wheels (4 clusters)
+const wheels = [
+  [-0.7, -0.3, 0.5], [-0.7, -0.3, -0.5],
+  [0.7, -0.3, 0.5], [0.7, -0.3, -0.5]
+];
+for (const [cx, cy, cz] of wheels) {
+  for (let i = 0; i < 50; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = 0.15 + Math.random() * 0.1;
+    carBody.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, cz + (Math.random() - 0.5) * 0.15]);
+  }
+}
+
+// Random per-splat color
+for (const p of carBody) {
+  positions.push(p[0], p[1], p[2]);
+  const hue = 0.55 + Math.random() * 0.15; // blue range
+  const sat = 0.5 + Math.random() * 0.3;
+  const lum = 0.4 + Math.random() * 0.3;
+  const c = new THREE.Color().setHSL(hue, sat, lum);
+  colors.push(c.r, c.g, c.b);
+}
+
+splatGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+splatGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+// Use points for splat-like rendering
+const points = new THREE.Points(splatGeo, new THREE.PointsMaterial({
+  size: 0.04,
+  vertexColors: true,
+  sizeAttenuation: true,
+  transparent: true,
+  opacity: 0.9,
+}));
+splatGroup.add(points);
+
+// Add larger orbs at key splat centers
+const orbMat = new THREE.MeshBasicMaterial({ color: 0x88aaff, transparent: true, opacity: 0.6 });
+for (let i = 0; i < 60; i++) {
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), orbMat);
+  orb.position.set(
+    (Math.random() - 0.5) * 2,
+    (Math.random() - 0.5) * 0.8,
+    (Math.random() - 0.5) * 1.2
+  );
+  splatGroup.add(orb);
+}
+
+scene.add(splatGroup);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3, 1.5, 3);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.0;
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xffffff, 1.2);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.PointLight(0xff66aa, 0.8, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

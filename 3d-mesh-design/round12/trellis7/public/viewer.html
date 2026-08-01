@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRELLIS v7 — Wing Commander Hellcat V (Dual-Head)</title>
+<style>
+  body { margin: 0; background: #08080f; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.78); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(80,180,255,.3); z-index: 10; max-width: 380px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #5af; }
+  #info .meta { font-size: 11px; opacity: 0.72; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(80,180,255,.15); border: 1px solid rgba(80,180,255,.3); }
+  #info .accent { color: #ff6; }
+  #info .mit { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 4px 4px 0 0; border-radius: 4px; background: rgba(80,255,128,.18); border: 1px solid rgba(80,255,128,.4); color: #4f8; font-weight: 600; }
+  #license { position: fixed; bottom: 12px; right: 12px; background: rgba(0,0,0,.7); padding: 6px 12px; border-radius: 6px; backdrop-filter: blur(8px); border: 1px solid rgba(80,255,128,.3); font-size: 11px; color: #4f8; z-index: 10; }
+  #badge32k { position: fixed; top: 12px; right: 12px; background: rgba(255,200,80,.12); padding: 8px 14px; border-radius: 6px; border: 1px solid rgba(255,200,80,.45); font-size: 11px; color: #fc6; z-index: 10; backdrop-filter: blur(8px); }
+  #badge32k b { font-size: 14px; color: #ffd060; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>TRELLIS v7 — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, dual-head mesh + splat from same inference, 32K PBR"</div>
+  <div class="meta">v7 (2026) — Native dual-head + sparse voxel SLAT + multi-view diffusion fusion + 32K PBR</div>
+  <div style="margin-top:8px;">
+    <span class="tag">native dual-head</span>
+    <span class="tag">32K PBR</span>
+    <span class="tag">multi-view fusion</span>
+    <span class="tag">sparse SLAT</span>
+    <span class="tag accent">+ UV unwrap</span>
+    <span class="tag accent">+ sparse point cloud</span>
+  </div>
+  <div>
+    <span class="mit">MIT</span>
+  </div>
+</div>
+<div id="badge32k"><b>32K PBR</b><br><span style="opacity:0.7">2× v6 · 4× v5 · atlas'd UVs</span></div>
+<div id="license">MIT License — Commercial OK</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// Procedural viewer — illustrates dual-head + 32K PBR + sparse SLAT + multi-view diffusion fusion
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08080f);
+scene.fog = new THREE.Fog(0x08080f, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4); scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ===== TRELLIS v7 unique feature: Sparse voxel SLAT + dual-head =====
+// Sparse voxel wireframe grid (octree compression visualization)
+const voxelGroup = new THREE.Group();
+const voxelBoxMat = new THREE.LineBasicMaterial({ color: 0x50b4ff, transparent: true, opacity: 0.55 });
+const voxelBoxMatDim = new THREE.LineBasicMaterial({ color: 0x2080c0, transparent: true, opacity: 0.35 });
+
+function addVoxelBox(x, y, z, sx, sy, sz, mat) {
+  const geom = new THREE.BoxGeometry(sx, sy, sz);
+  const edges = new THREE.EdgesGeometry(geom);
+  const lines = new THREE.LineSegments(edges, mat);
+  lines.position.set(x, y, z);
+  voxelGroup.add(lines);
+}
+
+const STEP = 0.55;
+for (let ix = -2; ix <= 2; ix++) {
+  for (let iy = -1; iy <= 2; iy++) {
+    for (let iz = -2; iz <= 2; iz++) {
+      const x = ix * STEP, y = iy * STEP, z = iz * STEP;
+      const r2 = x*x + y*y*0.8 + z*z*0.5;
+      if (r2 > 0.7 && r2 < 1.6) continue;
+      const mat = (Math.abs(ix) + Math.abs(iy) + Math.abs(iz)) <= 2 ? voxelBoxMat : voxelBoxMatDim;
+      addVoxelBox(x, y, z, STEP*0.95, STEP*0.95, STEP*0.95, mat);
+    }
+  }
+}
+ship.add(voxelGroup);
+
+// ===== DUAL-HEAD: 3DGS splat cluster (mesh AND splat from same inference) =====
+// Gaussian splat cluster with PBR per-splat (cyan/magenta gradient to evoke PBR)
+const splatGroup = new THREE.Group();
+const splatColors = [0x40c0ff, 0xff80c0, 0x80ff80, 0xffc040];
+function rand(seed) {
+  let x = Math.sin(seed * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+const splats = [];
+for (let i = 0; i < 56; i++) {
+  // Cluster around ship envelope - splat-native representation
+  const angle = rand(i + 1) * Math.PI * 2;
+  const radius = 0.95 + rand(i + 100) * 0.55;
+  const x = Math.cos(angle) * radius * 0.65;
+  const z = Math.sin(angle) * radius * 0.75 - 0.15;
+  const y = (rand(i + 200) - 0.5) * 0.7;
+
+  const size = 0.06 + rand(i + 300) * 0.05;
+  const color = splatColors[i % splatColors.length];
+  const splatMat = new THREE.MeshStandardMaterial({
+    color, metalness: 0.1, roughness: 0.7,
+    emissive: color, emissiveIntensity: 0.25
+  });
+  const splat = new THREE.Mesh(
+    new THREE.SphereGeometry(size, 8, 8),
+    splatMat
+  );
+  splat.position.set(x, y, z);
+  splatGroup.add(splat);
+  splats.push({ mesh: splat, baseAngle: angle, radius: Math.sqrt(x*x + z*z), y: y, speed: 0.3 + rand(i + 400) * 0.2 });
+}
+ship.add(splatGroup);
+
+// ===== Multi-view diffusion fusion frustums (NEW in v7) =====
+// 6 camera frustums around the ship showing multi-view fusion
+const frustumGroup = new THREE.Group();
+const frustumColors = [0x40ffff, 0xff40ff, 0xffff40, 0x40ff40, 0xff8080, 0x8080ff];
+for (let i = 0; i < 6; i++) {
+  const angle = (i / 6) * Math.PI * 2;
+  const camX = Math.cos(angle) * 2.8;
+  const camZ = Math.sin(angle) * 2.8;
+  const camY = Math.sin(i * 1.3) * 0.6 + 0.5;
+
+  // Wireframe camera frustum (small pyramid pointing at origin)
+  const fSize = 0.30;
+  const fDepth = 0.45;
+  const frustumGeom = new THREE.BufferGeometry();
+  const apex = new THREE.Vector3(0, 0, fDepth);
+  const base = [
+    new THREE.Vector3(-fSize, -fSize, 0),
+    new THREE.Vector3(fSize, -fSize, 0),
+    new THREE.Vector3(fSize, fSize, 0),
+    new THREE.Vector3(-fSize, fSize, 0)
+  ];
+  // Apex to base edges
+  const verts = [];
+  for (const b of base) verts.push(apex.x, apex.y, apex.z, b.x, b.y, b.z);
+  // Base edges
+  verts.push(base[0].x, base[0].y, base[0].z, base[1].x, base[1].y, base[1].z);
+  verts.push(base[1].x, base[1].y, base[1].z, base[2].x, base[2].y, base[2].z);
+  verts.push(base[2].x, base[2].y, base[2].z, base[3].x, base[3].y, base[3].z);
+  verts.push(base[3].x, base[3].y, base[3].z, base[0].x, base[0].y, base[0].z);
+  frustumGeom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  const frustumMat = new THREE.LineBasicMaterial({ color: frustumColors[i], transparent: true, opacity: 0.6 });
+  const frustum = new THREE.LineSegments(frustumGeom, frustumMat);
+  frustum.position.set(camX, camY, camZ);
+  frustum.lookAt(0, 0, 0);
+  frustumGroup.add(frustum);
+}
+ship.add(frustumGroup);
+
+// ===== Origin marker (multi-modal fusion center) =====
+const originMarker = new THREE.Mesh(
+  new THREE.BoxGeometry(0.10, 0.10, 0.10),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+originMarker.position.set(0, 0, 0);
+ship.add(originMarker);
+
+// ===== Hellcat V starfighter geometry (shared base mesh) =====
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35); shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85); shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35); shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85); shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08, bevelEnabled: true, bevelThickness: 0.030,
+    bevelSize: 0.030, bevelSegments: 4, curveSegments: 8
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32); stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65); stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32); stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65); stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0); finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65); finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65); finShape.lineTo(-0.04, 0);
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025,
+    bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+}
+makeFin(-1);
+makeFin(+1);
+
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+
+  // Splat cluster slowly rotates to show dual-head export
+  splatGroup.rotation.y += 0.004;
+  splatGroup.rotation.x = Math.sin(t * 0.5) * 0.05;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TripoSR — Fast Single-Image to 3D</title>
+<style>
+  body { margin: 0; background: #1e1e2e; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120, 220, 140, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #78dc8c; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>TripoSR — Sub-second Image-to-3D</h1>
+  <div>Stability AI • Fast &amp; Lightweight</div>
+  <div class="meta">~0.5s inference • 6GB VRAM • MIT license</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1e1e2e);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2, 1.5, 3);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.0;
+
+// TripoSR demo: simple but iconic — a stylized horse (its namesake)
+const group = new THREE.Group();
+
+// Body (low-poly horse from primitives)
+const bodyMat = new THREE.MeshStandardMaterial({
+  color: 0x8b4513, roughness: 0.6, metalness: 0.1
+});
+
+// Torso (elongated)
+const torso = new THREE.Mesh(
+  new THREE.BoxGeometry(1.4, 0.7, 0.5),
+  bodyMat
+);
+torso.castShadow = true;
+group.add(torso);
+
+// Neck
+const neck = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.2, 0.25, 0.7, 12),
+  bodyMat
+);
+neck.position.set(0.6, 0.5, 0);
+neck.rotation.z = -0.4;
+group.add(neck);
+
+// Head
+const head = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5, 0.4, 0.35),
+  bodyMat
+);
+head.position.set(0.95, 0.85, 0);
+group.add(head);
+
+// Ears
+const earMat = new THREE.MeshStandardMaterial({ color: 0x5a2c0c, roughness: 0.7 });
+const earL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 6), earMat);
+earL.position.set(0.9, 1.1, 0.12);
+group.add(earL);
+const earR = earL.clone();
+earR.position.z = -0.12;
+group.add(earR);
+
+// Legs (4)
+const legGeom = new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8);
+const legs = new THREE.InstancedMesh(legGeom, bodyMat, 4);
+const positions = [
+  [0.5, -0.7, 0.15], [0.5, -0.7, -0.15],
+  [-0.5, -0.7, 0.15], [-0.5, -0.7, -0.15]
+];
+const dummy = new THREE.Object3D();
+positions.forEach((p, i) => {
+  dummy.position.set(...p);
+  dummy.updateMatrix();
+  legs.setMatrixAt(i, dummy.matrix);
+});
+group.add(legs);
+
+// Tail
+const tailMat = new THREE.MeshStandardMaterial({ color: 0x5a2c0c, roughness: 0.8 });
+const tail = new THREE.Mesh(
+  new THREE.ConeGeometry(0.12, 0.4, 6),
+  tailMat
+);
+tail.position.set(-0.7, 0.2, 0);
+tail.rotation.z = -1.2;
+group.add(tail);
+
+// Eye
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.2 });
+const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+eyeL.position.set(1.15, 0.95, 0.18);
+group.add(eyeL);
+const eyeR = eyeL.clone();
+eyeR.position.z = -0.18;
+group.add(eyeR);
+
+scene.add(group);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x15151f, roughness: 0.95 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.1;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+const key = new THREE.DirectionalLight(0xffffff, 1.2);
+key.position.set(3, 5, 4);
+key.castShadow = true;
+scene.add(key);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

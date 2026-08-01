@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TripoSG — Watertight Surface Mesh</title>
+<style>
+  body { margin: 0; background: #0a0a0c; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(123, 196, 255, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7bc4ff; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>TripoSG — Watertight Surface Mesh</h1>
+  <div>Manifold topology • MIT licensed • Tripo team</div>
+  <div class="meta">~10–20s on RTX 4090 • 1.6B params • surface-only</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// TripoSG demo: a watertight low-poly statue (every face has consistent outward normal)
+const group = new THREE.Group();
+
+// Torso (cylinder - simple manifold form)
+const torso = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.55, 0.45, 1.2, 16),
+  new THREE.MeshStandardMaterial({
+    color: 0xb8a888,
+    roughness: 0.55,
+    metalness: 0.05,
+    flatShading: false, // smooth shaded to show watertight topology
+  })
+);
+torso.position.y = 0;
+torso.castShadow = true;
+torso.receiveShadow = true;
+group.add(torso);
+
+// Head (sphere - clean topology)
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.4, 24, 18),
+  new THREE.MeshStandardMaterial({
+    color: 0xd8b898,
+    roughness: 0.5,
+    metalness: 0.0,
+  })
+);
+head.position.y = 1.0;
+head.castShadow = true;
+group.add(head);
+
+// Simple geometric features (clean topology demo)
+const eyeGeo = new THREE.SphereGeometry(0.06, 12, 8);
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3 });
+const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+eyeL.position.set(-0.16, 1.05, 0.35);
+group.add(eyeL);
+const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+eyeR.position.set(0.16, 1.05, 0.35);
+group.add(eyeR);
+
+// Symmetric arms (manifold)
+const armGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.7, 12);
+const armMat = new THREE.MeshStandardMaterial({ color: 0xb8a888, roughness: 0.55 });
+
+const armL = new THREE.Mesh(armGeo, armMat);
+armL.position.set(-0.65, -0.05, 0);
+armL.rotation.z = -Math.PI / 6;
+armL.castShadow = true;
+group.add(armL);
+
+const armR = new THREE.Mesh(armGeo, armMat);
+armR.position.set(0.65, -0.05, 0);
+armR.rotation.z = Math.PI / 6;
+armR.castShadow = true;
+group.add(armR);
+
+// Base/pedestal (highlighting the watertight mesh is closed)
+const base = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.7, 0.7, 0.15, 16),
+  new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.7, metalness: 0.2 })
+);
+base.position.y = -0.7;
+base.receiveShadow = true;
+group.add(base);
+
+// "Watertight" indicator arrows
+const arrowGroup = new THREE.Group();
+for (let i = 0; i < 8; i++) {
+  const angle = (i / 8) * Math.PI * 2;
+  const arrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.05, 0.15, 4),
+    new THREE.MeshBasicMaterial({ color: 0x7bc4ff, transparent: true, opacity: 0.6 })
+  );
+  arrow.position.set(Math.cos(angle) * 1.3, 0.5, Math.sin(angle) * 1.3);
+  arrow.lookAt(Math.cos(angle) * 2, 0.5, Math.sin(angle) * 2);
+  arrowGroup.add(arrow);
+}
+group.add(arrowGroup);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2.2, 1.2, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+controls.target.set(0, 0.2, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(4, 6, 5);
+key.castShadow = true;
+scene.add(key);
+const rim = new THREE.PointLight(0x66aaff, 0.7, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.85;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

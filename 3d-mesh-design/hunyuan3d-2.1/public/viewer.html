@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hunyuan3D-2.1 — High-Quality Textured Mesh</title>
+<style>
+  body { margin: 0; background: #0c0a08; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255, 196, 100, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #ffc464; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Hunyuan3D-2.1 — High-Quality Textured Mesh</h1>
+  <div>Text-to-3D + PBR • Tencent • full pipeline</div>
+  <div class="meta">~20s on RTX 4090 • 4K textures • improved v2.1</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c0a08);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+// Hunyuan3D-2.1 demo: a medieval iron chest with gold trim (matches the example code)
+const group = new THREE.Group();
+
+// Main chest body (dark iron)
+const chest = new THREE.Mesh(
+  new THREE.BoxGeometry(1.6, 0.9, 1.0),
+  new THREE.MeshStandardMaterial({
+    color: 0x3a3530,
+    roughness: 0.4,
+    metalness: 0.7,
+  })
+);
+chest.position.y = 0;
+chest.castShadow = true;
+chest.receiveShadow = true;
+group.add(chest);
+
+// Lid (slight angle)
+const lid = new THREE.Mesh(
+  new THREE.BoxGeometry(1.65, 0.15, 1.05),
+  new THREE.MeshStandardMaterial({
+    color: 0x4a4540,
+    roughness: 0.45,
+    metalness: 0.65,
+  })
+);
+lid.position.y = 0.5;
+lid.rotation.z = Math.PI / 100; // very slight tilt
+lid.castShadow = true;
+group.add(lid);
+
+// Gold corner brackets (showing PBR texture work)
+const goldMat = new THREE.MeshStandardMaterial({
+  color: 0xc8a850,
+  roughness: 0.25,
+  metalness: 0.95,
+});
+const bracketGeo = new THREE.BoxGeometry(0.25, 0.25, 0.05);
+
+// Front brackets
+const fL = new THREE.Mesh(bracketGeo, goldMat);
+fL.position.set(-0.85, 0.0, 0.52);
+fL.rotation.z = Math.PI / 4;
+group.add(fL);
+const fR = new THREE.Mesh(bracketGeo, goldMat);
+fR.position.set(0.85, 0.0, 0.52);
+fR.rotation.z = Math.PI / 4;
+group.add(fR);
+
+// Top brackets
+const fT1 = new THREE.Mesh(bracketGeo, goldMat);
+fT1.position.set(-0.85, 0.5, 0.52);
+group.add(fT1);
+const fT2 = new THREE.Mesh(bracketGeo, goldMat);
+fT2.position.set(0.85, 0.5, 0.52);
+group.add(fT2);
+
+// Lock (gold)
+const lockBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16),
+  goldMat
+);
+lockBody.position.set(0, 0.05, 0.55);
+lockBody.rotation.x = Math.PI / 2;
+group.add(lockBody);
+
+const lockHole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12),
+  new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.7 })
+);
+lockHole.position.set(0, 0.05, 0.59);
+lockHole.rotation.x = Math.PI / 2;
+group.add(lockHole);
+
+// Rivets (small bumps)
+const rivetGeo = new THREE.SphereGeometry(0.04, 8, 6);
+const rivetMat = new THREE.MeshStandardMaterial({ color: 0x6a5a3a, roughness: 0.4, metalness: 0.85 });
+const rivetPositions = [
+  [-0.7, 0.3, 0.51], [0.7, 0.3, 0.51],
+  [-0.7, -0.2, 0.51], [0.7, -0.2, 0.51],
+  [-0.4, 0.3, 0.51], [0.4, 0.3, 0.51],
+];
+for (const [x, y, z] of rivetPositions) {
+  const rivet = new THREE.Mesh(rivetGeo, rivetMat);
+  rivet.position.set(x, y, z);
+  group.add(rivet);
+}
+
+// Top crown decoration (small gold pieces)
+const crown1 = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.08),
+  goldMat
+);
+crown1.position.set(-0.3, 0.62, 0);
+group.add(crown1);
+const crown2 = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.08),
+  goldMat
+);
+crown2.position.set(0.3, 0.62, 0);
+group.add(crown2);
+
+// Pedestal showing the "production quality" - dramatic lighting setup
+const pedestal = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.2, 1.2, 0.15, 24),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.7, metalness: 0.2 })
+);
+pedestal.position.y = -0.55;
+pedestal.receiveShadow = true;
+group.add(pedestal);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(2, 0.6, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+controls.target.set(0, 0.1, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(4, 6, 5);
+key.castShadow = true;
+scene.add(key);
+const rim = new THREE.PointLight(0xffaa44, 0.8, 10);
+rim.position.set(-3, 2, -2);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0x8899aa, 0.5);
+fill.position.set(-3, 2, -2);
+scene.add(fill);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x18181f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.7;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

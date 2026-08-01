@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cortex — Revenue intelligence that learns your pipeline</title>
+  <meta name="description" content="AI-powered forecasting, deal scoring, and pipeline analytics for B2B SaaS RevOps teams.">
+
+  <!-- Google Fonts: Inter (UI) + JetBrains Mono (numerals) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    }
+  </script>
+
+  <style>
+    /* ---------- Magic UI custom layer ---------- */
+
+    /* Animated conic-gradient border */
+    @property --angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes spin-angle { to { --angle: 360deg; } }
+
+    .gradient-border-wrap {
+      position: relative;
+      border-radius: 16px;
+      padding: 1px;
+      background: conic-gradient(from var(--angle),
+                                  #7C3AED 0deg,
+                                  #2563EB 120deg,
+                                  #0EA5E9 200deg,
+                                  #7C3AED 360deg);
+      animation: spin-angle 6s linear infinite;
+      box-shadow: 0 30px 60px -20px rgba(99, 102, 241, 0.35);
+    }
+    .gradient-border-inner {
+      border-radius: 15px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    /* Animated marquee of customer logos */
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+    .marquee-mask {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+              mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    }
+    .marquee-track {
+      animation: marquee 32s linear infinite;
+      width: max-content;
+    }
+    .marquee:hover .marquee-track { animation-play-state: paused; }
+
+    /* Gradient text (used in H1 + dark CTA) */
+    .gradient-text {
+      background: linear-gradient(90deg, #2563EB 0%, #7C3AED 100%);
+      -webkit-background-clip: text;
+              background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    /* Glow halo for the recommended tier */
+    .recommended-glow {
+      box-shadow:
+        0 0 60px -15px rgba(124, 58, 237, 0.55),
+        0 30px 60px -20px rgba(99, 102, 241, 0.35),
+        0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* CTA glow on recommended-tier button */
+    .cta-glow {
+      box-shadow:
+        0 0 40px -8px rgba(99, 102, 241, 0.6),
+        0 10px 20px -5px rgba(124, 58, 237, 0.4);
+    }
+
+    /* Card hover lift (Magic UI signature motion) */
+    .card-lift { transition: transform .25s ease, box-shadow .25s ease; }
+    .card-lift:hover { transform: translateY(-4px); }
+    .card-lift:hover .card-shadow-hover {
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,.10), 0 8px 10px -6px rgba(0,0,0,.08);
+    }
+
+    /* Subtle pulse on the recommended card glow (so it feels alive) */
+    @keyframes soft-pulse {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: .85; }
+    }
+    .recommended-glow { animation: soft-pulse 4s ease-in-out infinite; }
+
+    /* Body defaults — explicit to make Inter at 16/1.5 unmistakable */
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+
+    /* Reduced motion respect */
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track,
+      .recommended-glow,
+      .gradient-border-wrap { animation: none !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-white text-zinc-950 antialiased font-sans">
+
+  <!-- ============================================
+       1. STICKY NAV
+       ============================================ -->
+  <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200">
+    <div class="max-w-7xl mx-auto px-6 md:px-8 lg:px-12 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-md bg-gradient-to-br from-blue-600 to-violet-600 shadow-sm"></div>
+        <span class="font-semibold text-zinc-950 tracking-tight text-lg">Cortex</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#pricing" class="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors">Pricing</a>
+        <a href="#" class="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors">Product</a>
+        <a href="#" class="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors">Customers</a>
+        <a href="#" class="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors">Docs</a>
+        <a href="#" class="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors">Blog</a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="#" class="hidden sm:inline-flex text-sm font-medium text-zinc-700 hover:text-zinc-950 transition-colors">Sign in</a>
+        <a href="#" class="inline-flex items-center h-9 px-4 rounded-md bg-zinc-950 text-white text-sm font-medium hover:bg-zinc-800 transition-colors">
+          Start free
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================================
+       2. HERO
+       ============================================ -->
+  <section class="relative overflow-hidden">
+
+    <!-- Background gradient blobs (Magic UI signature) -->
+    <div class="absolute -top-24 -right-24 w-[28rem] h-[28rem] bg-violet-500/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+    <div class="absolute top-40 -left-24 w-72 h-72 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+    <div class="relative max-w-7xl mx-auto px-6 md:px-8 lg:px-12 pt-20 md:pt-28 pb-16 md:pb-24">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+
+        <!-- Copy column -->
+        <div class="lg:col-span-6 max-w-xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-white/70 backdrop-blur text-zinc-700 text-xs font-medium mb-6">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            New · Pipeline forecasting v3 is here
+          </div>
+
+          <h1 class="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-zinc-950 leading-[1.05] mb-6">
+            Revenue intelligence that
+            <span class="gradient-text">learns your pipeline.</span>
+          </h1>
+
+          <p class="text-lg md:text-xl text-zinc-600 leading-relaxed mb-8 max-w-lg">
+            Cortex turns CRM chaos into clear, actionable forecasts. AI deal scoring, pipeline analytics, and RevOps automation for B2B SaaS revenue teams.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <a href="#" class="inline-flex items-center justify-center h-12 px-6 rounded-md bg-zinc-950 text-white text-base font-medium hover:bg-zinc-800 transition-colors">
+              Start free trial
+            </a>
+            <a href="#" class="inline-flex items-center justify-center h-12 px-6 rounded-md border border-zinc-200 bg-white text-zinc-900 text-base font-medium hover:bg-zinc-50 transition-colors">
+              Watch 2-min demo
+              <svg class="w-4 h-4 ml-1.5" viewBox="0 0 20 20" fill="currentColor"><path d="M7 4l8 6-8 6V4z"/></svg>
+            </a>
+          </div>
+
+          <p class="text-sm text-zinc-500 mt-5">No credit card required · 14-day Pro trial · SOC 2 Type II</p>
+        </div>
+
+        <!-- Product mockup with animated gradient border -->
+        <div class="lg:col-span-6 relative">
+          <div class="absolute -inset-6 bg-gradient-to-tr from-blue-600/10 via-violet-600/10 to-sky-500/10 rounded-3xl blur-2xl" aria-hidden="true"></div>
+          <div class="gradient-border-wrap">
+            <div class="gradient-border-inner">
+              <!-- Fake "Cortex Dashboard" -->
+              <div class="bg-white">
+                <div class="px-5 py-3 border-b border-zinc-200 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="w-5 h-5 rounded bg-gradient-to-br from-blue-600 to-violet-600"></div>
+                    <span class="text-sm font-semibold text-zinc-950">Cortex</span>
+                    <span class="text-xs text-zinc-500">/ Q4 Forecast</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <div class="flex gap-1.5">
+                      <div class="w-2.5 h-2.5 rounded-full bg-zinc-200"></div>
+                      <div class="w-2.5 h-2.5 rounded-full bg-zinc-200"></div>
+                      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+                    </div>
+                    <div class="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-blue-500 text-white text-[10px] font-semibold flex items-center justify-center">MR</div>
+                  </div>
+                </div>
+
+                <div class="p-5 space-y-4">
+                  <!-- Tabs -->
+                  <div class="flex gap-1 text-xs">
+                    <button class="px-3 py-1.5 rounded bg-zinc-950 text-white font-medium">Forecast</button>
+                    <button class="px-3 py-1.5 rounded text-zinc-600 font-medium hover:bg-zinc-50">Deals</button>
+                    <button class="px-3 py-1.5 rounded text-zinc-600 font-medium hover:bg-zinc-50">Pipeline</button>
+                    <button class="px-3 py-1.5 rounded text-zinc-600 font-medium hover:bg-zinc-50">Reports</button>
+                  </div>
+
+                  <!-- Hero metric -->
+                  <div>
+                    <div class="text-xs text-zinc-500 mb-1">Predicted Q4 pipeline</div>
+                    <div class="text-3xl font-bold text-zinc-950 font-mono tabular">$4,238,492</div>
+                    <div class="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                      <svg class="w-3 h-3" viewBox="0 0 12 12" fill="currentColor"><path d="M6 2l4 6H2z"/></svg>
+                      12.4% vs Q3
+                    </div>
+                  </div>
+
+                  <!-- KPI grid -->
+                  <div class="grid grid-cols-4 gap-2">
+                    <div class="bg-white border border-zinc-200 rounded p-2">
+                      <div class="text-[10px] text-zinc-500">Win rate</div>
+                      <div class="text-sm font-semibold font-mono tabular">62%</div>
+                    </div>
+                    <div class="bg-white border border-zinc-200 rounded p-2">
+                      <div class="text-[10px] text-zinc-500">Deals</div>
+                      <div class="text-sm font-semibold font-mono tabular">127</div>
+                    </div>
+                    <div class="bg-white border border-zinc-200 rounded p-2">
+                      <div class="text-[10px] text-zinc-500">ACV</div>
+                      <div class="text-sm font-semibold font-mono tabular">$33k</div>
+                    </div>
+                    <div class="bg-white border border-zinc-200 rounded p-2">
+                      <div class="text-[10px] text-zinc-500">Cycle</div>
+                      <div class="text-sm font-semibold font-mono tabular">41d</div>
+                    </div>
+                  </div>
+
+                  <!-- Bar chart -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs text-zinc-500 mb-2">
+                      <span>Weekly forecast</span>
+                      <span>Last 8 weeks</span>
+                    </div>
+                    <div class="flex items-end gap-1.5 h-16">
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:42%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:55%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:48%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:70%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:62%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:85%"></div>
+                      <div class="flex-1 bg-gradient-to-t from-blue-600 to-violet-500 rounded-sm" style="height:78%"></div>
+                      <div class="flex-1 bg-zinc-200 rounded-sm" style="height:90%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mt-1.5 font-mono">
+                      <span>W34</span><span>W35</span><span>W36</span><span>W37</span>
+                      <span>W38</span><span>W39</span><span>W40</span><span>W41</span>
+                    </div>
+                  </div>
+
+                  <!-- Recent deal -->
+                  <div class="border border-zinc-200 rounded p-2.5 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded bg-gradient-to-br from-emerald-400 to-teal-500"></div>
+                      <div>
+                        <div class="font-medium text-zinc-900">Northwind Co.</div>
+                        <div class="text-zinc-500 text-[10px]">Stage: Negotiate</div>
+                      </div>
+                    </div>
+                    <div class="font-mono tabular font-semibold text-zinc-900">$84,200</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Marquee trust bar (Magic UI signature: animated) -->
+      <div class="mt-20 md:mt-28">
+        <p class="text-center text-sm font-medium text-zinc-500 mb-6">Trusted by RevOps teams at 2,000+ companies</p>
+        <div class="marquee-mask marquee overflow-hidden border-y border-zinc-200 bg-zinc-50/50">
+          <div class="marquee-track flex">
+            <!-- Set 1 -->
+            <div class="flex items-center gap-12 px-6 shrink-0">
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Lumen</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Northwind</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Stratos</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Vortex AI</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Pinecone</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Helix</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Quantum</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Aperture</span>
+            </div>
+            <!-- Set 2 (duplicate for seamless loop) -->
+            <div class="flex items-center gap-12 px-6 shrink-0">
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Lumen</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Northwind</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Stratos</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Vortex AI</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Pinecone</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Helix</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Quantum</span>
+              <span class="text-2xl font-bold text-zinc-400 tracking-tight">Aperture</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       3. STATS / METRICS
+       ============================================ -->
+  <section class="py-20 md:py-28 bg-white border-t border-zinc-200">
+    <div class="max-w-7xl mx-auto px-6 md:px-8 lg:px-12">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+        <div class="text-center md:text-left">
+          <div class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">99.9%</div>
+          <div class="text-sm text-zinc-500 mt-1">Uptime SLA</div>
+        </div>
+        <div class="text-center md:text-left">
+          <div class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">$2.4B</div>
+          <div class="text-sm text-zinc-500 mt-1">Pipeline analyzed</div>
+        </div>
+        <div class="text-center md:text-left">
+          <div class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">4.8<span class="text-zinc-400">/5</span></div>
+          <div class="text-sm text-zinc-500 mt-1">G2 rating · 642 reviews</div>
+        </div>
+        <div class="text-center md:text-left">
+          <div class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">10k+</div>
+          <div class="text-sm text-zinc-500 mt-1">RevOps users worldwide</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       4. PRICING (3 tiers, middle = recommended)
+       ============================================ -->
+  <section id="pricing" class="py-20 md:py-28 bg-zinc-50 relative overflow-hidden">
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[40rem] h-[40rem] bg-violet-500/5 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+    <div class="relative max-w-7xl mx-auto px-6 md:px-8 lg:px-12">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium mb-5">
+          Pricing
+        </div>
+        <h2 class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 mb-4">
+          Simple, scale-as-you-grow pricing.
+        </h2>
+        <p class="text-lg text-zinc-600">Start free. Upgrade when your pipeline demands it.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
+
+        <!-- TIER 1: STARTER -->
+        <div class="bg-white border border-zinc-200 rounded-xl p-8 card-lift">
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-zinc-950 mb-2">Starter</h3>
+            <p class="text-sm text-zinc-500 leading-relaxed">For small RevOps teams getting started.</p>
+          </div>
+          <div class="mb-6">
+            <span class="text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">$29</span>
+            <span class="text-zinc-500 text-base">/seat/mo</span>
+            <div class="text-xs text-zinc-500 mt-1">Billed annually · or $36 monthly</div>
+          </div>
+          <a href="#" class="block w-full text-center h-10 leading-10 rounded-md border border-zinc-200 bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-50 transition-colors mb-6">
+            Start free trial
+          </a>
+          <ul class="space-y-3 text-sm text-zinc-700">
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Up to 5 seats</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>5k deal records / month</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Standard forecasting</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Salesforce & HubSpot sync</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Email support</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- TIER 2: GROWTH (recommended) -->
+        <div class="relative bg-white border border-violet-200/60 rounded-2xl p-8 card-lift recommended-glow">
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 text-white text-xs font-semibold cta-glow">
+            Most popular
+          </div>
+
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-zinc-950 mb-2">Growth</h3>
+            <p class="text-sm text-zinc-500 leading-relaxed">For scaling B2B SaaS revenue teams.</p>
+          </div>
+          <div class="mb-6">
+            <span class="text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">$99</span>
+            <span class="text-zinc-500 text-base">/seat/mo</span>
+            <div class="text-xs text-zinc-500 mt-1">Billed annually · or $124 monthly</div>
+          </div>
+          <a href="#" class="block w-full text-center h-10 leading-10 rounded-md bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-semibold cta-glow mb-6 hover:opacity-95 transition-opacity">
+            Start free trial
+          </a>
+          <ul class="space-y-3 text-sm text-zinc-700">
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span><strong class="text-zinc-950">Up to 25 seats</strong></span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span><strong class="text-zinc-950">Unlimited</strong> deal records</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>AI deal scoring & forecasting</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Custom dashboards & alerts</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Priority chat support</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>SOC 2 II + GDPR compliant</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- TIER 3: ENTERPRISE -->
+        <div class="bg-white border border-zinc-200 rounded-xl p-8 card-lift">
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-zinc-950 mb-2">Enterprise</h3>
+            <p class="text-sm text-zinc-500 leading-relaxed">For large orgs with custom needs.</p>
+          </div>
+          <div class="mb-6">
+            <span class="text-5xl font-bold tracking-tight text-zinc-950 font-mono tabular">$299</span>
+            <span class="text-zinc-500 text-base">/seat/mo</span>
+            <div class="text-xs text-zinc-500 mt-1">Billed annually · custom available</div>
+          </div>
+          <a href="#" class="block w-full text-center h-10 leading-10 rounded-md border border-zinc-200 bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-50 transition-colors mb-6">
+            Talk to sales
+          </a>
+          <ul class="space-y-3 text-sm text-zinc-700">
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span><strong class="text-zinc-950">Unlimited</strong> seats</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Custom AI model training</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>SSO + SCIM provisioning</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Dedicated CSM &amp; SLA</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>Custom data residency</span>
+            </li>
+            <li class="flex gap-2">
+              <svg class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0l-3.5-3.5a1 1 0 011.4-1.4l2.8 2.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+              <span>HIPAA, ISO 27001, DPA</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Compliance pills -->
+      <div class="flex flex-wrap gap-2 justify-center mt-12 max-w-3xl mx-auto">
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">SOC 2 II</span>
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">GDPR</span>
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">ISO 27001</span>
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">HIPAA</span>
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">CCPA</span>
+        <span class="px-3 py-1 rounded-full border border-zinc-200 bg-white text-zinc-700 text-xs font-medium">DPA</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       5. FAQ (polish section)
+       ============================================ -->
+  <section class="py-20 md:py-28 bg-white">
+    <div class="max-w-3xl mx-auto px-6 md:px-8 lg:px-12">
+      <div class="text-center mb-12">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-zinc-700 text-xs font-medium mb-5">
+          FAQ
+        </div>
+        <h2 class="text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 mb-3">
+          Common questions.
+        </h2>
+        <p class="text-lg text-zinc-600">Everything you need to know before getting started.</p>
+      </div>
+
+      <div class="space-y-3">
+        <details class="group bg-white border border-zinc-200 rounded-xl p-5 open:bg-zinc-50/60">
+          <summary class="flex justify-between items-center cursor-pointer list-none">
+            <h3 class="font-semibold text-zinc-950">How does Cortex's AI forecasting work?</h3>
+            <span class="text-zinc-400 group-open:rotate-45 transition-transform text-2xl leading-none select-none">+</span>
+          </summary>
+          <p class="mt-3 text-sm text-zinc-600 leading-relaxed">Cortex uses your historical CRM data — win rates, deal velocity, rep performance, seasonality — to train a forecasting model specific to your business. The longer you use it, the more accurate the forecasts get. Most teams see &lt;5% variance vs. actual within 90 days.</p>
+        </details>
+
+        <details class="group bg-white border border-zinc-200 rounded-xl p-5 open:bg-zinc-50/60">
+          <summary class="flex justify-between items-center cursor-pointer list-none">
+            <h3 class="font-semibold text-zinc-950">Does it integrate with Salesforce and HubSpot?</h3>
+            <span class="text-zinc-400 group-open:rotate-45 transition-transform text-2xl leading-none select-none">+</span>
+          </summary>
+          <p class="mt-3 text-sm text-zinc-600 leading-relaxed">Yes — native bi-directional sync with Salesforce and HubSpot, plus 40+ other tools including Outreach, Gong, Snowflake, and BigQuery. Setup typically takes under 15 minutes with no engineering required.</p>
+        </details>
+
+        <details class="group bg-white border border-zinc-200 rounded-xl p-5 open:bg-zinc-50/60">
+          <summary class="flex justify-between items-center cursor-pointer list-none">
+            <h3 class="font-semibold text-zinc-950">Is my data secure?</h3>
+            <span class="text-zinc-400 group-open:rotate-45 transition-transform text-2xl leading-none select-none">+</span>
+          </summary>
+          <p class="mt-3 text-sm text-zinc-600 leading-relaxed">Yes. Cortex is SOC 2 Type II certified, GDPR and CCPA compliant, and ISO 27001 certified. Enterprise customers can choose data residency in the US, EU, or APAC. We're happy to sign a custom DPA before your trial.</p>
+        </details>
+
+        <details class="group bg-white border border-zinc-200 rounded-xl p-5 open:bg-zinc-50/60">
+          <summary class="flex justify-between items-center cursor-pointer list-none">
+            <h3 class="font-semibold text-zinc-950">Can I cancel or change plans anytime?</h3>
+            <span class="text-zinc-400 group-open:rotate-45 transition-transform text-2xl leading-none select-none">+</span>
+          </summary>
+          <p class="mt-3 text-sm text-zinc-600 leading-relaxed">Yes — no contracts, no commitments. Upgrade, downgrade, or cancel at any time from your dashboard. If you pay annually and cancel early, we'll prorate the refund.</p>
+        </details>
+
+        <details class="group bg-white border border-zinc-200 rounded-xl p-5 open:bg-zinc-50/60">
+          <summary class="flex justify-between items-center cursor-pointer list-none">
+            <h3 class="font-semibold text-zinc-950">How long is the free trial?</h3>
+            <span class="text-zinc-400 group-open:rotate-45 transition-transform text-2xl leading-none select-none">+</span>
+          </summary>
+          <p class="mt-3 text-sm text-zinc-600 leading-relaxed">14 days of full Pro access — no credit card required. After the trial, you can stay on the free Starter plan or upgrade to Growth or Enterprise.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       6. FOOTER (dark CTA band + sitemap)
+       ============================================ -->
+  <footer class="bg-zinc-950 text-zinc-400">
+
+    <!-- CTA band -->
+    <div class="border-b border-zinc-800">
+      <div class="max-w-7xl mx-auto px-6 md:px-8 lg:px-12 py-20 md:py-28 text-center">
+        <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-5 leading-[1.05]">
+          Ready to <span class="gradient-text">predict your revenue?</span>
+        </h2>
+        <p class="text-lg text-zinc-400 mb-8 max-w-xl mx-auto leading-relaxed">
+          Join 2,000+ RevOps teams using Cortex to forecast with confidence.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <a href="#" class="inline-flex items-center justify-center h-12 px-6 rounded-md bg-white text-zinc-950 text-base font-medium hover:bg-zinc-200 transition-colors">
+            Start free trial
+          </a>
+          <a href="#" class="inline-flex items-center justify-center h-12 px-6 rounded-md border border-zinc-700 bg-zinc-950 text-white text-base font-medium hover:bg-zinc-900 transition-colors">
+            Talk to sales →
+          </a>
+        </div>
+        <p class="text-sm text-zinc-500 mt-5">No credit card required · 14-day Pro trial</p>
+      </div>
+    </div>
+
+    <!-- Sitemap -->
+    <div class="max-w-7xl mx-auto px-6 md:px-8 lg:px-12 py-16">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-12">
+        <div class="col-span-2 md:col-span-2">
+          <a href="#" class="flex items-center gap-2.5 mb-4">
+            <div class="w-7 h-7 rounded-md bg-gradient-to-br from-blue-600 to-violet-600 shadow-sm"></div>
+            <span class="font-semibold text-white text-lg">Cortex</span>
+          </a>
+          <p class="text-sm text-zinc-500 mb-6 max-w-xs leading-relaxed">
+            Revenue intelligence for B2B SaaS RevOps teams. AI-powered forecasting, deal scoring, and pipeline analytics.
+          </p>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-zinc-500">All systems operational</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Product</h4>
+          <ul class="space-y-3 text-sm">
+            <li><a href="#" class="hover:text-white transition-colors">Features</a></li>
+            <li><a href="#pricing" class="hover:text-white transition-colors">Pricing</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Integrations</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Changelog</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Roadmap</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Company</h4>
+          <ul class="space-y-3 text-sm">
+            <li><a href="#" class="hover:text-white transition-colors">About</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Customers</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Careers</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Blog</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Press</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Resources</h4>
+          <ul class="space-y-3 text-sm">
+            <li><a href="#" class="hover:text-white transition-colors">Docs</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">API</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Help center</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Status</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Security</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="border-t border-zinc-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-sm text-zinc-500">© 2025 Cortex Labs Inc. All rights reserved.</p>
+        <div class="flex gap-6 text-sm">
+          <a href="#" class="hover:text-white transition-colors">Privacy</a>
+          <a href="#" class="hover:text-white transition-colors">Terms</a>
+          <a href="#" class="hover:text-white transition-colors">DPA</a>
+          <a href="#" class="hover:text-white transition-colors">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
