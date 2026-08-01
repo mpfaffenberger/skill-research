@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dissolve Shader — Glowing Edge Effect</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,180,100,0.6); font: 13px/1.4 monospace; text-align: center;
+    pointer-events: none; user-select: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info">drag to orbit · scroll to zoom · dissolve cycles endlessly</div>
+
+<!-- Three.js from CDN — no build step needed -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<!-- ============================================================
+     SHADER SOURCES — GLSL
+     ============================================================
+     Design principles (per skill.yaml & sharp-edges.yaml):
+       • Branchless everywhere — mix / step / smoothstep only
+       • Zero texture samples — FBM computed from scratch
+       • Vertex-stage precompute — world pos, normal, view dir
+       • Fixed iteration count for FBM (no unbounded loops)
+       • fwidth for edge AA — derivative-safe on single mesh
+     ============================================================ -->
+
+<script id="vertexShader" type="x-shader/x-vertex">
+// ── Uniforms ──────────────────────────────────────────────
+uniform float uTime;
+uniform float uDissolve;       // 0.0 … 1.0 driven by animation
+uniform vec3  uColor;          // base surface colour
+
+// ── Attributes ────────────────────────────────────────────
+attribute vec3 position;
+attribute vec3 normal;
+attribute vec2 uv;
+
+// ── Varyings (packed efficiently — skill pattern) ─────────
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+varying vec2 vUv;
+
+void main() {
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    vNormal   = normalize(mat3(modelMatrix) * normal);
+    vUv       = uv;
+
+    // Precompute view direction in vertex shader (skill: Precompute in Vertex)
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewDir   = normalize(-mvPos.xyz);
+
+    gl_Position = projectionMatrix * mvPos;
+}
+</script>
+
+<script id="fragmentShader" type="x-shader/x-fragment">
+// ── Constants ─────────────────────────────────────────────
+#define PI        3.14159265359
+#define OCTAVES   5
+#define GLOW_WIDTH 0.12
+
+// ── Uniforms ──────────────────────────────────────────────
+uniform float uTime;
+uniform float uDissolve;
+uniform vec3  uColor;
+
+// ── Varyings ──────────────────────────────────────────────
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+varying vec2 vUv;
+
+// ── Noise primitives (analytic, no texture samples) ──────
+// Hash for 2D → pseudo-random direction
+vec3 hash3(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)),
+             dot(p, vec2(269.5, 183.3)));
+    return -1.0 + 2.0 * fract(sin(p) * vec3(191.0, 147.0, 337.0) * 0.3183099);
+}
+
+// Value noise 2D → float
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+
+    // Quadratic fade (smoother than linear, avoids Hermite)
+    vec2 u = f * f * (3.0 - 2.0 * f);
+
+    // Gradient dot-product at each lattice point
+    float a = dot(hash3(i), f);
+    float b = dot(hash3(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+    float c = dot(hash3(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+    float d = dot(hash3(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+
+    // Branchless interpolation — skill pattern (Branching Avoidance)
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// FBM — fixed loop count (anti-pattern guard: no unbounded loops)
+float fbm(vec2 p) {
+    float value   = 0.0;
+    float amp     = 0.5;
+    float freq    = 1.0;
+
+    // 5 octaves — unrollable by GPU compiler
+    for (int i = 0; i < OCTAVES; i++) {
+        value += amp * noise(p * freq);
+        freq  *= 2.0;
+        amp   *= 0.5;
+        // Rotate domain for richer patterns (skill: math over memory)
+        float angle = 1.2 + float(i) * 0.3;
+        float s = sin(angle);
+        float c = cos(angle);
+        p = mat2(c, -s, s, c) * p;
+    }
+
+    return value;  // range roughly [-0.5, 0.5]
+}
+
+// ── Main ──────────────────────────────────────────────────
+void main() {
+    // ── Dissolve noise ─────────────────────────────────
+    // Warp UVs with time for organic motion, then sample FBM
+    vec2 noiseUv = vUv * 3.0 + uTime * 0.08;
+    float n = fbm(noiseUv);
+    n = n * 0.5 + 0.5;  // normalize to [0,1]
+
+    // Threshold: pixels below threshold dissolve away
+    float threshold = uDissolve;
+    float alive     = 1.0 - step(threshold, n);
+
+    // ── Glow edge (multi-layered) ──────────────────────
+    // We want white → orange → red bands behind the dissolve front.
+    // Use smoothstep with different widths for each band.
+    //
+    // Edge region starts just before the dissolve front and fades out
+    // behind it. We measure distance from the threshold:
+    float edgeDist = n - threshold;  // negative = alive, positive = dissolved
+
+    // White band (tight, at the very front)
+    float whiteGlow = smoothstep(-GLOW_WIDTH * 0.2, GLOW_WIDTH * 0.3, edgeDist);
+    whiteGlow *= 1.0 - smoothstep(GLOW_WIDTH * 0.3, GLOW_WIDTH * 0.8, edgeDist);
+
+    // Orange band (behind the white)
+    float orangeGlow = smoothstep(-GLOW_WIDTH * 0.5, GLOW_WIDTH * 0.4, edgeDist);
+    orangeGlow *= 1.0 - smoothstep(GLOW_WIDTH * 0.4, GLOW_WIDTH * 1.2, edgeDist);
+
+    // Red band (wider, further back)
+    float redGlow = smoothstep(-GLOW_WIDTH * 0.8, GLOW_WIDTH * 0.6, edgeDist);
+    redGlow *= 1.0 - smoothstep(GLOW_WIDTH * 0.6, GLOW_WIDTH * 2.0, edgeDist);
+
+    // ── Base surface colour (dark metallic) ────────────
+    vec3 ambient = uColor * 0.15;
+    vec3 diff    = uColor * max(dot(vNormal, normalize(vec3(1.0, 1.0, -1.0))), 0.0) * 0.4;
+    vec3 surface = ambient + diff;
+
+    // Subtle rim highlight on the surface itself
+    float rim = 1.0 - max(dot(vViewDir, vNormal), 0.0);
+    rim = pow(rim, 3.0);
+    surface += rim * uColor * 0.25;
+
+    // ── Compose ─────────────────────────────────────────
+    // Dissolved pixels get near-black background
+    vec3 bg = vec3(0.02, 0.015, 0.025);  // very dark navy
+
+    // Glow is only visible near the edge region
+    vec3 glow = vec3(1.0, 0.95, 0.90) * whiteGlow * 2.5
+              + vec3(1.0, 0.45, 0.10) * orangeGlow * 2.0
+              + vec3(0.85, 0.08, 0.02) * redGlow * 1.5;
+
+    // Mix surface and glow with background
+    // Branchless (skill pattern): mix with alive mask
+    vec3 edgeColor = mix(surface + glow, bg, 1.0 - alive);
+
+    // ── Emissive particles (embers floating at the front) ─
+    // Extra sparkly dots at the very leading edge
+    float ember = noise(vUv * 20.0 + uTime * 0.5);
+    ember = step(0.85, ember) * whiteGlow;
+    edgeColor += vec3(1.0, 0.8, 0.4) * ember * 1.5;
+
+    // ── Subtle bloom approximation (additive self-glow) ─
+    // We add a soft warm halo around the entire geometry
+    float softRim = pow(1.0 - max(dot(vViewDir, vNormal), 0.0), 5.0);
+    edgeColor += softRim * vec3(0.6, 0.15, 0.05) * 0.4 * alive;
+
+    // Anti-aliased alpha at the very edge
+    // fwidth(n) captures screen-space derivative of the noise — skill: derivative safe on single mesh
+    float aa = fwidth(n);
+    float aaAlpha = smoothstep(-aa, aa, edgeDist);
+    float finalAlpha = mix(1.0, 1.0 - aaAlpha, 1.0 - alive);
+
+    gl_FragColor = vec4(edgeColor, finalAlpha);
+}
+</script>
+
+<!-- ============================================================
+     JAVASCRIPT — Three.js Setup
+     ============================================================ -->
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ── Renderer ──────────────────────────────────────────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x05050a);
+
+// ── Scene & Camera ────────────────────────────────────────
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1.5, 5);
+
+// ── Controls ──────────────────────────────────────────────
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2.5;
+controls.maxDistance = 12;
+
+// ── Shader Material ───────────────────────────────────────
+const vertexSrc   = document.getElementById("vertexShader").textContent;
+const fragmentSrc = document.getElementById("fragmentShader").textContent;
+
+const uniforms = {
+    uTime:     { value: 0 },
+    uDissolve: { value: 0 },
+    uColor:    { value: new THREE.Color(0x1a2040) },  // deep blue-grey
+};
+
+const shaderMat = new THREE.ShaderMaterial({
+    vertexShader:   vertexSrc,
+    fragmentShader: fragmentSrc,
+    uniforms,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: true,
+});
+
+// ── Geometry — TorusKnot for interesting UVs ──────────────
+const geo = new THREE.TorusKnotGeometry(1.2, 0.35, 200, 32);
+const mesh = new THREE.Mesh(geo, shaderMat);
+scene.add(mesh);
+
+// ── Secondary object — a wireframe ring orbiting behind ───
+const ringGeo = new THREE.TorusGeometry(2.5, 0.015, 8, 80);
+const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x221100,
+    transparent: true,
+    opacity: 0.3,
+});
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.rotation.x = Math.PI * 0.5;
+scene.add(ring);
+
+// ── Background stars (tiny emissive points) ──────────────
+const starCount = 400;
+const starPos   = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+    starPos[i * 3]     = (Math.random() - 0.5) * 40;
+    starPos[i * 3 + 1] = (Math.random() - 0.5) * 40;
+    starPos[i * 3 + 2] = -8 - Math.random() * 20;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({
+    color: 0xaaaacc,
+    size: 0.06,
+    transparent: true,
+    opacity: 0.5,
+});
+scene.add(new THREE.Points(starGeo, starMat));
+
+// ── Resize ────────────────────────────────────────────────
+addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── Animation ─────────────────────────────────────────────
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    const elapsed = clock.getElapsedTime();
+
+    // Cycle dissolve: 0 → 1 over ~8 seconds, then loop with overlap
+    const cycle = (elapsed % 10) / 10;
+    // Ease: fast start, slow middle, fast finish
+    const eased = Math.sin(cycle * Math.PI * 0.5);
+    uniforms.uTime.value     = elapsed;
+    uniforms.uDissolve.value = eased;
+
+    // Slow rotation for visual interest
+    mesh.rotation.y = elapsed * 0.15;
+    mesh.rotation.x = Math.sin(elapsed * 0.1) * 0.2;
+    ring.rotation.z = elapsed * 0.05;
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+# =============================================================================
+# HOUDINI VEX — Dissolve Effect with Glowing Edge (Wrangle SOP)
+# =============================================================================
+# Author: Biscuit  (code-puppy)
+# Context: Point/Primitive Wrangle (SOP)
+# Purpose: Procedural geometry dissolve driven by noise threshold.
+#          Points near the dissolve front get emissive glow + color ramp.
+# =============================================================================
+
+# ─── HOUDINI NODE SETUP ─────────────────────────────────────────────────────
+#
+# 1. Create a Geometry Network (geo1)
+# 2. Add your source geometry (e.g., sphere, text, mesh)
+# 3. Add an **Attribute Wrangle** node (Right-click > SOP > Attribute Wrangle)
+# 4. Set "Run Over" to **Points** (for point-level dissolve)
+#    — or **Detail** (for a unified seed + per-point loop)
+# 5. Paste the VEX code below
+# 6. Add a **Point Wrangle** AFTER this one (Run Over: Points) for optional
+#    NML/normal-based glow direction
+# 7. Downstream: use a Material SOP to connect to a SHOP shader, or
+#    rely on the `Cd` (color) and `dissolve_alpha` attributes driven here
+#
+# Recommended downstream chain:
+#   [Source Geo] → [Attribute Wrangle: dissolve.vex]
+#                  → [Attribute VOP: remove dissolved points]
+#                  → [Material SOP: your SHOP shader]
+#
+# ─── PARAMETERS TO WIRE INTO THE WRANGLE (Promote to Node Params) ───────────
+#
+# In the Wrangle node, click "Parameters" > "Add" to expose these:
+#
+#   chf("dissolve_amount")    — float, 0→1, controls dissolve progress
+#   chf("noise_scale")        — float, default 2.0, graininess of dissolve
+#   chf("noise_detail")       — float, default 0.5, fine-detail noise scale
+#   chf("glow_width")         — float, default 0.15, width of the glow band
+#   chf("glow_intensity")     — float, default 3.0, emissive brightness
+#   chf("edge_bias")          — float, default 0.5, shifts glow band position
+#   chi("noise_type")         — int, 0=fbm, 1=wrinkle, 2=turbulence
+#   chv("glow_color")         — vector, default {1.0, 0.6, 0.2} (warm orange)
+#   chv("dissolve_color")     — vector, default {0.8, 0.3, 0.1} (deep ember)
+#   chf("time")               — float, tied to @Time or ch("Time")
+#
+# =============================================================================
+
+
+# ─── VEX CODE (paste into Attribute Wrangle, Run Over: Points) ──────────────
+
+// Promote parameters (uncomment when wiring to actual node params)
+// float dissolve   = chf("dissolve_amount");
+// float nscale     = chf("noise_scale");
+// float ndetail    = chf("noise_detail");
+// float glowwidth  = chf("glow_width");
+// float glowint    = chf("glow_intensity");
+// float edgebias   = chf("edge_bias");
+// int   notype     = chi("noise_type");
+// vector glowcol   = chv("glow_color");
+// vector discol    = chv("dissolve_color");
+// float simtime    = chf("time");
+
+// For testing inline, hardcode defaults:
+float dissolve   = 0.5;
+float nscale     = 2.0;
+float ndetail    = 0.5;
+float glowwidth  = 0.15;
+float glowint    = 3.0;
+float edgebias   = 0.5;
+int   notype     = 0;
+vector glowcol   = {1.0, 0.6, 0.2};
+vector discol    = {0.8, 0.3, 0.1};
+float simtime    = @Time;
+
+// ── STEP 1: Generate multi-octave noise for dissolve mask ───────────────────
+//
+// We use a combination of large-scale and fine-scale noise to get organic
+// dissolve patterns. The result is a 0→1 value where 0 = intact, 1 = gone.
+
+// Base noise — large features
+float noise_base = noise(@P * nscale + simtime * 0.3);
+
+// Detail noise — small features (offset to avoid aliasing with base)
+float noise_fine = noise(@P * nscale * ndetail * 3.7 + simtime * 0.7 + 100.0);
+
+// Combine: weighted blend of base and detail
+float noise_val = lerp(noise_base, noise_fine, 0.4);
+
+// Additional turbulence for extra crackle at the edges
+float turb = noise(@P * nscale * 8.0 + simtime * 1.5);
+noise_val += turb * 0.1;
+
+// Clamp to safe range
+noise_val = clamp(noise_val, 0.0, 1.0);
+
+// ── STEP 2: Apply dissolve threshold ────────────────────────────────────────
+//
+// When noise_val < dissolve, the point is gone.
+// We create a smoothstep transition for the dissolve front.
+
+float threshold = dissolve;
+
+// Smooth transition region (prevents harsh binary cutoff)
+float transition_width = 0.08;
+float dissolve_mask = smoothstep(threshold - transition_width,
+                                 threshold + transition_width,
+                                 noise_val);
+
+// dissolve_mask: 0 = fully intact, 1 = fully dissolved
+// values between 0 and 1 = at the dissolve front
+
+// ── STEP 3: Calculate distance from dissolve front ─────────────────────────
+//
+// This drives the glow. Points near the front (mask ≈ threshold) glow brightest.
+
+float front_dist = abs(noise_val - threshold);
+
+// Normalize: 0 = exactly at front, 1 = far from front
+float front_dist_norm = clamp(front_dist / glowwidth, 0.0, 1.0);
+
+// Glow falloff — exponential for nice soft falloff
+float glow = exp(-front_dist_norm * 4.0) * glowint;
+
+// Only glow if point is NOT fully dissolved yet
+float glow_active = glow * (1.0 - dissolve_mask);
+
+// ── STEP 4: Build color ─────────────────────────────────────────────────────
+
+// Base object color (preserve if it exists, otherwise white)
+vector base_color = haspointattrib(0, "Cd") ? @Cd : {1.0, 1.0, 1.0};
+
+// Dissolve color ramp: near-front = glow color, far from front = intact
+vector ramp = lerp(base_color, discol, dissolve_mask * 0.5);
+
+// Add glow to color near the dissolve front
+ramp += glowcol * glow_active;
+
+// ── STEP 5: Write output attributes ─────────────────────────────────────────
+
+// Alpha: 1 = visible, 0 = dissolved (for alpha-based removal)
+f@alpha = 1.0 - dissolve_mask;
+
+// Dissolve mask (for downstream use)
+f@dissolve_alpha = dissolve_mask;
+
+// Raw noise value (for debugging or secondary effects)
+f@dissolve_noise = noise_val;
+
+// Glow intensity (for downstream SHOP or displacement)
+f@dissolve_glow = glow_active;
+
+// Front distance (normalized, for effects like expansion/displacement)
+f@dissolve_front_dist = front_dist_norm;
+
+// Final color
+@Cd = ramp;
+
+// ── STEP 6: Optional — Add displacement at the front ────────────────────────
+//
+// Push geometry outward at the dissolve front for a "blooming" effect.
+// Comment out if you don't want displacement.
+
+float displacement_amount = 0.05;
+float displacement = glow_active * displacement_amount;
+@P += @N * displacement;
+
+
+// ─── SECOND WRANGLE: Remove dissolved points (optional but recommended) ─────
+//
+// Add a second Attribute Wrangle AFTER the one above.
+// Run Over: Points
+// Purpose: Actually delete dissolved points to save performance.
+
+/*
+// In the second wrangle:
+float dissolve = chf("dissolve_amount");
+if (@dissolve_alpha > dissolve + 0.05) {
+    removepoint(0, @ptnum);
+}
+*/
+
+
+# ─── PERFORMANCE CONSIDERATIONS ─────────────────────────────────────────────
+#
+# 1. NOISE COST: `noise()` is fast but calling it 3× per point on millions
+#    of points adds up. Profile with:
+#      - `printf()` timing in Detail wrangle
+#      - Viewport display flags to check frame rate
+#    Mitigation: Use `prng()` + custom noise for simpler patterns, or
+#    pre-compute noise on a coarser grid and interpolate.
+#
+# 2. MULTI-OCTAVE NOISE: If you need more detail, use `fbm()` instead of
+#    manual blending — it's a single call that internally does octaves.
+#    Example: `float nv = fbm(@P * nscale + simtime * 0.3, 4, -0.5);`
+#    The 4 = octaves, -0.5 = lacunarity. This is cleaner AND faster than
+#    3 separate `noise()` calls.
+#
+# 3. REMOVE POINTS EARLY: Don't just hide dissolved points with alpha —
+#    actually delete them with `removepoint()`. Houdini still evaluates
+#    shaders on hidden points unless they're removed. This is critical
+#    for render performance with massive point counts.
+#
+# 4. CACHE NOISE: If your dissolve animates over time, cache the noise
+#    pattern once at t=0 using a Point Wrangle + VDB workflow, then
+#    just sample the cached attribute. Saves recomputing noise every frame.
+#
+# 5. THREAD SAFETY: VEX is multithreaded automatically. Your code is fine
+#    as long as you only read/write per-point attributes and don't use
+#    `global` variables or cross-point lookups without care.
+#
+# 6. AVOID `pcfind` IN HOT LOOPS: If you add neighbor queries, use
+#    `pcfind` sparingly. For 1M+ points, it can tank performance.
+#    Consider a Spatial Index node beforehand.
+#
+# 7. ATTRIBUTE SIZING: Each float attribute costs 4 bytes per point.
+#    On 10M points, that's 40MB per attribute. Only write what you need.
+#    Remove debug attributes before final render.
+#
+# =============================================================================
+
+
+# ─── COMMON PITFALLS IN HOUDINI VEX ─────────────────────────────────────────
+#
+#  "Run Over" mismatch: Setting Run Over to Detail but using @P
+#    (a point attribute) will give unexpected results or errors.
+#    Always match Run Over scope to your attributes.
+#
+#  Noise aliasing at small scales: When nscale is very high, noise
+#    becomes pixelated. Use `sample()` or dithering to break up patterns:
+#    `float dither = prng(@ptnum) * 0.01; noise_val += dither;`
+#
+#  Forgetting to clamp: Noise can return values outside [0,1] in some
+#    Houdini versions or with certain noise types. Always clamp!
+#
+#  Time animation stutter: @Time advances in frames. For smooth
+#    animation, multiply by frame rate: `simtime = @Time * 24.0;`
+#    or use `chf("frames") * $FF / $FPS`.
+#
+#  Color space surprises: Houdini's Cd is linear by default. If
+#    your glow looks dim, make sure your renderer is in linear space.
+#    Don't gamma-correct manually unless you know your pipeline.
+#
+#  Attribute inheritance: Child nodes may not see attributes unless
+#    they exist on the geometry stream. Use `haspointattrib()` to check
+#    before reading, or `addpointattrib()` to ensure existence.
+#
+#  Multithreaded race conditions: Don't use `i@framecount++` or
+#    similar in a point wrangle — threads will corrupt the value.
+#    Use a Detail wrangle for global counters.
+#
+#  Memory bloat from many attributes: Each frame of animation caches
+#    attributes. If you write 20 attributes per point, cleanup unused
+#    ones with a "Blind Data" SOP or `removepointattrib()`.
+#
+#  Normal corruption after displacement: When you move @P, @N becomes
+#    stale. Add a "Normal" SOP after displacement, or use:
+#    `vector newN = normalize(@N + @P * 0.001);` (not ideal but works)
+#    Better: use `@N = normalize(cross(dP@P[1], dP@P[2]));` in a
+#    Detail wrangle with "Differential Variables" enabled.
+#
+# =============================================================================
+
+
+# ─── TIPS FOR EXTENDING THIS EFFECT ─────────────────────────────────────────
+#
+# • Add secondary particles: Spawn new points at the dissolve front using
+#   `addpoint()` where `front_dist_norm < 0.1 && dissolve_mask < 0.5`.
+#
+# • Volumetric glow: Convert the glow points to a VDB with a VDB From Points
+#   SOP, then blur with a VDB Blur SOP for volumetric bloom.
+#
+# • Ash/debris: At dissolve front, randomly detach primitives and give them
+#   velocity: `@v = @N * chrange("debris_speed", 1, 5);`
+#
+# • Color variation: Add a second noise layer specifically for color
+#   variation, keeping the dissolve mask separate.
+#
+# • Render layer separation: Write glow to a separate attribute and render
+#   it as a custom shader channel for compositing flexibility.
+#
+# =============================================================================
