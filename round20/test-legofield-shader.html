@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lego Field — Plasma Mosaic with Dissolve Glow</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+<!--
+  LEGOFIELD SHADER — Procedural Plasma + Lego Brick Mosaic
+  ==========================================================
+  Skill: legofield-shader (chriscarrollsmith/legofield-shader)
+
+  Guidance used from SKILL.md:
+  • Three-stage workflow: Stage A (block quantization),
+    Stage B (stud/edge masks from local cell UV),
+    Stage C (light & tint the base color).
+  • studToBrickRatio = 0.60 (canonical Gijs proportion).
+  • blocksPerWidth = 50 for readable quantization.
+  • gray-outline mode with outlineGray = 0.38.
+  • ring stud mode (full encircled stud border with lit/shadow arcs).
+  • Phase-based looping: phase = 2π·mod(t, T)/T for seamless loops.
+  • lightDir = normalize(vec2(-0.7, 0.7)) top-left key light.
+  • smoothstep for all masks (numerically stable, anti-aliased).
+
+  Guidance used from legofield-core.glsl:
+  • legoCellCenterPx / legoCellUv — quantize + local coords.
+  • legoStudRing — smoothstep ring mask (ringWidth = 0.07).
+  • legoEdgeMask — chebyshev-distance edge band.
+  • legoOutlineColor / legoApplyStudArcs / legoShade pipeline.
+
+  Citations: Gijs (XtBSzy), Simon Gladman/FlexMonkey (MtsczN), elfprince13 (MsGGzW)
+-->
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+
+/* ── tiny GLSL helpers ─────────────────────────────────────── */
+const vs = `#version 300 es
+in vec2 a_pos;       // [-1,1] quad
+out vec2 vUV;
+void main(){
+    vUV = a_pos * 0.5 + 0.5;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+/*
+ * Fragment shader — the meat of the effect.
+ *
+ * Pipeline (per SKILL.md):
+ *   1. Procedural plasma color field (loop-phase driven).
+ *   2. Stage A: legoCellCenterPx → quantize fragCoord.
+ *   3. Stage B: legoCellUv → studRing + edgeMask.
+ *   4. Stage C: legoShade → directional light, outline, arcs.
+ *   5. Dissolve overlay with glow (periodic).
+ */
+const fs = `#version 300 es
+precision highp float;
+
+in  vec2 vUV;
+out vec4 fragColor;
+
+uniform vec2  u_resolution;
+uniform float u_time;
+
+/* ═══════════════════ CONSTANTS ═══════════════════ */
+const float PI          = 3.141592653589793;
+const float TAU         = 6.283185307179586;
+const float LOOP        = 12.0;            // loop period (s)
+const float BLOCKS      = 50.0;            // bricks across width
+const float STUD_RATIO  = 0.60;            // canonical Gijs stud/brick ratio
+const float RING_W       = 0.07;           // ring thickness in cellUv space
+const float EDGE_DARKEN  = 0.22;           // edge band strength
+const float STUD_LIGHT   = 0.25;           // stud highlight strength
+const float ARC_LIFT     = 0.55;           // light arc brightness lift
+const float ARC_BIAS     = 0.08;           // light arc bias
+const float ARC_STR      = 0.80;           // arc blend strength
+const float ARC_DARKEN   = 0.30;           // shadow arc darken multiplier
+const float OUTLINE_GRAY = 0.38;           // gray-outline value
+const vec2  LIGHT_DIR    = normalize(vec2(-0.7, 0.7));
+
+/* ═══════════════════ PLASMA FIELD ═══════════════════
+ * Fully procedural, phase-driven color field.
+ * Multiple overlapping sine waves for organic motion.
+ */
+vec3 plasmaField(vec2 uv, float phase){
+    vec3 c = vec3(0.0);
+    float t = phase;
+
+    // Four-layer plasma with different frequencies & speeds
+    c += sin(uv.x * 4.0 + uv.y * 3.0 + t);
+    c += sin(uv.y * 5.0 + uv.x * 2.0 + t * 1.3 + 1.0);
+    c += sin(uv.x * 3.0 - uv.y * 4.0 + t * 0.7 + 2.0);
+    c += sin((uv.x + uv.y) * 5.0 + t * 1.1 + 3.0);
+    c += sin(length(uv - 0.5) * 8.0 - t * 0.9 + 4.0);
+    c += sin(length(uv - vec2(0.3, 0.7)) * 6.0 + t * 1.5 + 5.0);
+
+    // Map to [0,1] — 6 layers summed → divide by 6
+    c = c * 0.5 + 0.5;
+    return c;
+}
+
+/* ═══════════════════ STAGE A: QUANTIZATION ═══════════════════
+ * From legofield-core.glsl — legoCellCenterPx
+ * Snap to the center of the current brick cell.
+ */
+vec2 legoCellCenterPx(vec2 fragCoord, vec2 resolution, float blocksPerWidth){
+    float c = blocksPerWidth / resolution.x;
+    return floor(fragCoord * c + 0.5) / c;
+}
+
+/* From legofield-core.glsl — legoCellUv
+ * Local coordinates in [-1,1] per axis, centered on brick.
+ */
+vec2 legoCellUv(vec2 fragCoord, vec2 cellCenter, vec2 resolution, float blocksPerWidth){
+    float c = blocksPerWidth / resolution.x;
+    return (fragCoord - cellCenter) * c * 2.0;
+}
+
+/* ═══════════════════ STAGE B: STUD & EDGE MASKS ═══════════════════
+ * From legofield-core.glsl — legoStudRing
+ * Soft ring using two smoothstep calls.
+ */
+float legoStudRing(vec2 cellUv, float studRadius, float ringWidth){
+    float r = length(cellUv);
+    return smoothstep(studRadius - ringWidth, studRadius, r)
+         - smoothstep(studRadius, studRadius + ringWidth, r);
+}
+
+/* From legofield-core.glsl — legoEdgeMask
+ * Chebyshev distance from brick center → edge band.
+ */
+float legoEdgeMask(vec2 cellUv){
+    float cheb = max(abs(cellUv.x), abs(cellUv.y));
+    return smoothstep(0.84, 1.0, cheb);
+}
+
+/* ═══════════════════ OUTLINE COLOR ═══════════════════
+ * From legofield-core.glsl — legoOutlineColor
+ * We use gray-outline mode (selfTintMode = 0.0).
+ */
+vec3 legoOutlineColor(vec3 baseColor, float selfTintMode, float outlineGray, float selfTintContrast){
+    vec3 gray  = vec3(outlineGray);
+    vec3 tinted = clamp(baseColor * selfTintContrast, 0.0, 1.0);
+    return mix(gray, tinted, clamp(selfTintMode, 0.0, 1.0));
+}
+
+/* ═══════════════════ STUD ARCS ═══════════════════
+ * From legofield-core.glsl — legoApplyStudArcs
+ * Lit-side bright arc + shadow-side dark arc.
+ * Overlapping smoothstep ranges so the full ring is always visible.
+ */
+vec3 legoApplyStudArcs(
+    vec3 color, vec3 baseColor, vec2 cellUv, float ringMask,
+    vec2 lightDir, float lightArcLift, float lightArcBias,
+    float lightArcStrength, float shadowArcDarken, float shadowArcStrength
+){
+    vec2 n2 = normalize(cellUv + vec2(1e-5));
+    float side = dot(n2, normalize(lightDir));
+    float litArc    = ringMask * smoothstep(-0.15, 0.35, side);
+    float shadowArc = ringMask * smoothstep(-0.15, 0.35, -side);
+
+    vec3 litColor    = clamp(baseColor * (1.0 + lightArcLift) + vec3(lightArcBias), 0.0, 1.0);
+    vec3 shadowColor = baseColor * shadowArcDarken;
+    color = mix(color, litColor, lightArcStrength * litArc);
+    color = mix(color, shadowColor, shadowArcStrength * shadowArc);
+    return color;
+}
+
+/* ═══════════════════ STAGE C: LEGO SHADE ═══════════════════
+ * From legofield-core.glsl — legoShade (extended with arcs).
+ * Combines all stages: quantization, masks, lighting, outlines.
+ */
+vec3 legoShade(
+    vec3 baseColor, vec2 fragCoord, vec2 resolution,
+    float blocksPerWidth, float studRadius, float ringWidth,
+    float edgeDarken, float studHighlight, vec2 lightDir
+){
+    vec2 center = legoCellCenterPx(fragCoord, resolution, blocksPerWidth);
+    vec2 uvCell  = legoCellUv(fragCoord, center, resolution, blocksPerWidth);
+
+    float ring = legoStudRing(uvCell, studRadius, ringWidth);
+    float edge = legoEdgeMask(uvCell);
+
+    vec2 n2 = normalize(uvCell + vec2(1e-5));
+    float lambert = max(0.0, dot(n2, normalize(lightDir)));
+
+    // Base color with stud highlight
+    vec3 c = baseColor;
+    c *= 1.0 + studHighlight * ring * lambert;
+
+    // Edge darkening (gray-outline mode)
+    vec3 outline = legoOutlineColor(baseColor, 0.0, OUTLINE_GRAY, 1.5);
+    c = mix(c, outline, edgeDarken * edge);
+
+    // Stud arcs (ring mode with lit/shadow)
+    c = legoApplyStudArcs(
+        c, baseColor, uvCell, ring,
+        lightDir, ARC_LIFT, ARC_BIAS, ARC_STR, ARC_DARKEN, ARC_STR
+    );
+
+    return clamp(c, 0.0, 1.0);
+}
+
+/* ═══════════════════ DISSOLVE + GLOW OVERLAY ═══════════════════
+ * Periodic dissolve: the field dissolves and reforms every cycle.
+ * Uses a smooth threshold + glow bloom for the "energy" effect.
+ */
+float dissolveNoise(vec2 uv){
+    // Hash-based pseudo-random per-brick dissolve offset
+    vec2 b = fract(uv * 0.37);
+    return fract(sin(dot(b, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec3 dissolveOverlay(vec3 legoColor, vec2 uv, float phase){
+    // Dissolve cycle: two dissolve events per loop
+    float dissolvePhase = fract(phase / TAU * 2.0);
+    // Smooth pulse: 0→1→0 over the sub-cycle
+    float dissolve = smoothstep(0.15, 0.45, dissolvePhase)
+                   - smoothstep(0.55, 0.85, dissolvePhase);
+    dissolve = clamp(dissolve, 0.0, 1.0);
+
+    // Per-brick noise offset for organic dissolve
+    float brickNoise = dissolveNoise(uv * BLOCKS / u_resolution.x);
+    float noiseInfluence = 0.15;
+    float dissolveMask = smoothstep(0.5 - noiseInfluence * brickNoise,
+                                    0.5 + noiseInfluence * brickNoise,
+                                    1.0 - dissolve);
+
+    // Glow color — warm amber/gold energy
+    vec3 glowColor = vec3(1.0, 0.72, 0.25);
+    float glow = (1.0 - dissolveMask) * 0.7;
+
+    // Deep background during dissolve
+    vec3 deepBg = vec3(0.02, 0.01, 0.04);
+
+    return mix(deepBg, legoColor, dissolveMask) + glowColor * glow;
+}
+
+/* ═══════════════════ MAIN ═══════════════════ */
+void main(){
+    vec2 fragCoord = vUV * u_resolution;
+
+    // Phase-based time for seamless looping (SKILL.md guidance)
+    float phase = TAU * mod(u_time, LOOP) / LOOP;
+
+    // 1. Procedural plasma field (sampled at brick-center for quantization)
+    vec2 centerPx = legoCellCenterPx(fragCoord, u_resolution, BLOCKS);
+    vec2 centerUV = centerPx / u_resolution;
+    vec3 baseColor = plasmaField(centerUV, phase);
+
+    // 2-3. Lego shading pipeline (quantize → masks → shade)
+    vec3 legoColor = legoShade(
+        baseColor, fragCoord, u_resolution,
+        BLOCKS, STUD_RATIO, RING_W,
+        EDGE_DARKEN, STUD_LIGHT, LIGHT_DIR
+    );
+
+    // 4. Dissolve + glow overlay
+    vec3 finalColor = dissolveOverlay(legoColor, vUV, phase);
+
+    // Subtle vignette
+    float vig = 1.0 - 0.35 * pow(length(vUV - 0.5) * 1.4, 2.0);
+    finalColor *= vig;
+
+    // Tone mapping (simple Reinhard-ish)
+    finalColor = finalColor / (1.0 + finalColor);
+
+    fragColor = vec4(finalColor, 1.0);
+}`;
+
+/* ═══════════════════ WEBGL2 BOOTSTRAP ═══════════════════ */
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
+if (!gl) { alert("WebGL2 required"); throw new Error(); }
+
+function compile(type, src){
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        console.error(gl.getShaderInfoLog(s));
+    return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+    console.error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+/* Full-screen quad (two triangles) */
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1,-1, 1,-1, -1,1,  -1,1, 1,-1, 1,1
+]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, "a_pos");
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+/* Uniforms */
+const uRes = gl.getUniformLocation(prog, "u_resolution");
+const uTime = gl.getUniformLocation(prog, "u_time");
+
+/* Resize handler */
+function resize(){
+    canvas.width  = window.innerWidth  * devicePixelRatio;
+    canvas.height = window.innerHeight * devicePixelRatio;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* ═══════════════════ ANIMATION LOOP ═══════════════════ */
+const t0 = performance.now();
+(function frame(){
+    const t = (performance.now() - t0) * 0.001;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, t);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

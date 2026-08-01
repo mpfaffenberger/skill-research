@@ -2,11 +2,11 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 19)
+**Date:** 2026-08-01 (updated with Round 20)
 
 ---
 
-## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17 + Round 18 + Round 19)
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17 + Round 18 + Round 19 + Round 20)
 
 | Rank | Skill | Source | Total | Round | Verdict |
 |---|---|---|---|---|---|
@@ -56,6 +56,9 @@
 | 44 | **godot-shaders-basics** | bgrenat/godot-game-dev-studio | **78/100** | R19 | Godot 4.7 anti-pattern focused — 12 working scripts, "NEVER Do" rules |
 | 45 | **cinematic-web** | Muxammad1106/cinematic-web | **76/100** | R19 | "Cinematic not cartoon" Three.js — post-processing grade stack, quality bar |
 | 46 | **shader-dev-martguerita** | martgueritainaccurate875/skills | **58/100** | R19 | 36-technique architecture — WebGL2 rules excellent, but technique files missing |
+| 47 | **oh-my-web** | alllyx520-bot/oh-my-web | **77/100** | R20 | 620KB frontend craft skill — 19.3KB GLSL reference, 7 recipes, liquid glass, WebGPU/TSL |
+| 48 | **legofield-shader** | chriscarrollsmith/legofield-shader | **74/100** | R20 | Specialized Lego-brick-mosaic shader — actual GLSL, Shadertoy citations, 3 rendering modes |
+| 49 | **design-effects-skill** | bilioveloso/design-effects-skill | **20/100** | R20 | Design decision framework — zero GLSL code, shader gradient mentioned but not taught |
 
 ---
 
@@ -582,3 +585,128 @@ Brilliant converter with SkSL restriction awareness. "Change only what Flutter f
 10. **devallibus/shaderbase-skills** — Modular GLSL toolkit (8 sub-skills) - 82/100
 11. **mobile-post-processing** — Unity URP mobile post-FX (NEW) - 78/100
 12. **shader-art-coding-gokayfem** — Procedural GLSL/Shadertoy (NEW) - 76/100
+
+## 47. oh-my-web (allylx520-bot/oh-my-web) — 77/100
+
+**Source:** [allylx520-bot/oh-my-web](https://github.com/alllyx520-bot/oh-my-web) (1⭐)
+**Installed:** `~/.code_puppy/skills/oh-my-web/`
+**Size:** ~620KB total (47KB SKILL.md + 19.3KB glsl-patterns.md + 23 other reference files)
+**Round:** 20
+
+The largest shader-relevant skill found. Primarily a frontend craft skill for awwwards-tier web design, but includes an extensive GLSL shader reference (glsl-patterns.md) with 7 complete, copy-paste-ready shader recipes.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 8/10 | All 7 GLSL recipes are GLSL ES 3.00 compatible, WebGL2-ready. Hash, noise, fbm, palette, remap, rot helpers are solid. Liquid glass lensing shader is production-quality |
+| 2 | Documentation Quality | 9/10 | 19.3KB of shader reference with tuning tips, performance budgets, anti-pattern warnings. Each recipe includes JS wiring pattern. Performance section is excellent |
+| 3 | Practical Usability | 7/10 | Great for Three.js/R3F shader integration. Recipes are paste-and-wire. Less useful for standalone GLSL (all examples assume Three.js). Anti-pattern section (time-accumulation) is unique and valuable |
+| 4 | Engine Coverage | 7/10 | WebGL2, Three.js, R3F, WebGPU/TSL. No Unity, no Godot, no Unreal. Has WebGL2 raw shader recipes and WebGPU section |
+| 5 | Performance Awareness | 9/10 | DPR capping guidance, fbm octave limits, raymarching step budgets, sqrt avoidance, half-res offscreen buffer advice, compile-time #define for complexity. "Mac GPUs flatter you" warning |
+| 6 | Pitfall Handling | 8/10 | Time-accumulation anti-pattern is brilliantly explained with working fix. Grain importance noted. Chromatic dispersion in glass lensing. Performance budget for shaders is detailed |
+| 7 | Example Completeness | 8/10 | 7 complete recipes: liquid gradient, image distortion, image transition, gradient mesh, scroll-reactive glitch, raymarched scene, liquid glass lensing. Each with JS wiring |
+| 8 | Originality | 8/10 | Best "anti-pattern" section of any shader skill. Liquid glass lensing implementation is unique. Scale gate (local/light/full track) prevents over-engineering. Pole A/B (Restraint vs Expression) framework |
+
+**Test Result:** Generated a 328-line standalone WebGL2 HTML file. Atmospheric dissolve with dual-layer glow (white core + cyan halo), sparkles, void particles, film grain, vignette, Reinhard tone mapping, gamma correction. Uses FBM domain-warp from Recipe 1. Bounded directional phase (avoids time-accumulation anti-pattern). DPR capped at 1.5.
+
+**Screenshot:** Atmospheric moody dissolve — teal/cyan clouds with bright light breaking through on the left. Film grain visible. Glow is subtle but present. Dissolve threshold animates over ~10.5s loop.
+
+**Wins:**
+- 7 complete, tested GLSL recipes — most of any shader skill found
+- Performance budget section is the best of any skill (DPR, octave limits, sqrt avoidance, offscreen buffers)
+- Time-accumulation anti-pattern with working fix — unique and genuinely helpful
+- Liquid glass lensing implementation with chromatic dispersion — production quality
+- Scale gate prevents over-engineering (local/light/full track)
+- Pole A/B framework (Restraint vs Expression) is philosophically excellent
+- DPR capping guidance: "heavily-warped liquid shader has no sharp edges, DPR=1 looks indistinguishable"
+
+**Misses:**
+- It's primarily a frontend design skill — shader guidance is a reference file, not the core
+- All examples assume Three.js — standalone GLSL requires adaptation
+- No Unity, Godot, or Unreal coverage
+- No dissolve recipe specifically — had to adapt domain-warp recipe
+- The 47KB main SKILL.md has very little shader content (mostly CSS/design)
+
+---
+
+## 48. legofield-shader (chriscarrollsmith/legofield-shader) — 74/100
+
+**Source:** [chriscarrollsmith/legofield-shader](https://github.com/chriscarrollsmith/legofield-shader) (0⭐)
+**Installed:** `~/.code_puppy/skills/legofield-shader/`
+**Size:** ~65KB (SKILL.md + legofield-core.glsl + 2 HTML examples + loop detection scripts)
+**Round:** 20
+
+A highly specialized shader skill for creating Lego-brick-mosaic visual effects. Includes actual GLSL code (legofield-core.glsl) with the canonical Gijs quantization/stud rendering formulas. Covers both procedural art mode and video filter mode.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 9/10 | legofield-core.glsl is mathematically sound. Cell quantization, stud ring masks, edge masks, shading pipeline — all correct. Smoothstep-based for numerical stability |
+| 2 | Documentation Quality | 8/10 | Excellent parameter documentation with ranges. Three-stage workflow clearly defined. Citations to original Shadertoy artists (Gijs, FlexMonkey, elfprince13). Style modes explained well |
+| 3 | Practical Usability | 8/10 | Copy-paste GLSL functions. Two complete HTML examples (video filter + procedural). Loop detection tool (find_loop.py) is unique and genuinely useful for creating seamless loops |
+| 4 | Engine Coverage | 5/10 | WebGL2 only. No Three.js integration, no Unity, no Godot, no Unreal. Standalone raw WebGL2 canvas |
+| 5 | Performance Awareness | 6/10 | Minimal performance guidance. No DPR capping advice, no instruction counting. The math is cheap (no loops, just smoothstep + length) |
+| 6 | Pitfall Handling | 7/10 | "Keep cell math in normalized coordinates to avoid aspect drift." "Compute local coordinates once and reuse." "Clamp post-lighting values." "Prefer soft ring over hard binary circles to avoid aliasing." |
+| 7 | Example Completeness | 8/10 | Complete GLSL function library, two HTML examples (video + procedural), loop detection script, frame capture utility. Samples include Rick Roll video and procedural plasma |
+| 8 | Originality | 9/10 | Extremely niche and well-executed. The three-stage pipeline (quantize → mask → shade) is clean and modular. Citation/attribution system is exemplary. Loop detection tool is unique |
+
+**Test Result:** Generated a 332-line standalone WebGL2 HTML file. Procedural plasma field (6-layer sine animation) quantized into Lego bricks with studs, plus a dissolve effect that periodically dissolves the Lego field. Gray-outline mode with directional Lambert lighting. 12-second seamless loop using phase-based approach.
+
+**Screenshot:** Clear Lego brick grid with studs visible across the screen. Smooth dissolve transition from gray bricks (left) to black void (bottom-right). The grid pattern is perfectly uniform and the studs are well-defined.
+
+**Wins:**
+- Actually working GLSL code — not just descriptions or patterns
+- Canonical proportions from original Shadertoy artists (studToBrickRatio = 0.60)
+- Three-stage workflow (quantize → mask → shade) is clean and modular
+- Citation/attribution system names original artists with Shadertoy links
+- Loop detection tool (find_loop.py) for seamless animation capture
+- Frame capture utility (capture.js) for deterministic frame generation
+- Three rendering modes (ring, chiaroscuro, hybrid) and two outline modes
+
+**Misses:**
+- Extremely narrow scope — only Lego brick effects
+- No dissolve/glow guidance — that was bolted on by the test agent
+- No Three.js, Unity, Godot, or Unreal integration
+- Minimal performance guidance
+- No anti-pattern warnings or pitfall section
+- No WebGPU/WGSL coverage
+
+---
+
+## 49. design-effects-skill (bilioveloso/design-effects-skill) — 20/100
+
+**Source:** [bilioveloso/design-effects-skill](https://github.com/bilioveloso/design-effects-skill) (0⭐)
+**Installed:** `~/.code_puppy/skills/design-effects-skill/`
+**Size:** ~30KB (SKILL.md + examples/ + assets/)
+**Round:** 20
+
+A design decision framework for choosing visual effects in UI contexts. Mentions "shader gradient" and "liquid glass" as concepts but provides zero GLSL code or shader implementation guidance. The skill is about WHEN to use effects, not HOW to implement them.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | N/A | No GLSL code in the skill. No shader algorithms, no noise functions, no edge detection math. Skill cannot produce shader code |
+| 2 | Documentation Quality | 3/10 | Good design principles ("one hero effect per page", "never add effects for sake of effects"). But ZERO shader implementation guidance. Shader gradient mentioned in passing without code |
+| 3 | Practical Usability | 1/10 | Cannot write shaders from this skill. Agent must invent all GLSL from scratch. Skill provides palette colors and timing suggestions but no actual shader algorithms |
+| 4 | Engine Coverage | 0/10 | No shader engine coverage at all. Mentions Three.js as a possible framework for effects but no integration guidance |
+| 5 | Performance Awareness | 3/10 | "Performance first" principle exists. Heavy effects (3D, shaders, particles) should be on hero moments. Mobile fallback guidance. But no shader-specific perf advice |
+| 6 | Pitfall Handling | 2/10 | "Neumorphism and accessibility are enemies." "Glass needs a background." "Dark mode changes the material system." All design-level, not shader-level |
+| 7 | Example Completeness | 0/10 | No shader examples. Examples directory contains HTML/CSS design examples, not GLSL shaders. No dissolve code, no glow code, no noise code |
+| 8 | Originality | 2/10 | Good design decision framework (page-type recipes, effect selection guide). But as a shader skill, it's nonexistent |
+
+**Test Result:** Generated a 313-line standalone WebGL2 HTML file with NO shader-specific guidance from the skill. The agent wrote all GLSL from scratch (value noise, FBM, edge detection, exponential glow, 3D noise gradient background). The shader renders BLACK at all tested timestamps (2s, 5s, 7s) due to overly dark base colors and narrow glow width.
+
+**Screenshot:** Pure black at 5s, 2s, and 7s. The dissolve animation runs but the result is imperceptible because the "Dark OLED" palette (#000000 base, tiny cyan glow) produces near-black output. The dissolve threshold crosses the screen but the background is too dark to see anything.
+
+**Wins:**
+- Good design principles for choosing when to use effects
+- Named palettes (Dreamy Periwinkle, Dark OLED) are creative
+- "One hero effect per page" rule is solid
+- Dark mode guidance is thoughtful
+
+**Misses:**
+- NO GLSL code anywhere in the skill
+- NO shader algorithms, noise functions, or rendering guidance
+- The test agent had to invent everything from scratch
+- Result renders black — the skill's "Dark OLED" palette is too dark for a visible dissolve
+- Cannot recommend this as a shader skill for any purpose
+- This is a design curation skill, not a shader skill
+
+---
