@@ -1,0 +1,91 @@
+// ============================================
+// DISSOLVE + GLOW EFFECT (Point Wrangle)
+// ============================================
+// Wrangle Type: Point Wrangle
+// Context: Runs once per point in parallel
+//
+// Requires: @P (position), @N (normal)
+// Creates:  @Cd (color), @pscale (point scale)
+//
+// Parameters to create in "Edit Parameter Interface":
+//   - dissolve    (float, 0-1)  Dissolve progress (0=full, 1=gone)
+//   - threshold   (float, 0-1)  Edge sharpness control (default: 0.5)
+//   - scale       (float)       Noise frequency for dissolve pattern (default: 2.0)
+//   - pushdist    (float)       Outward displacement at edge (default: 0.15)
+//   - glowsize    (float)       Point scale multiplier at edge (default: 3.0)
+// ============================================
+
+// --- Dissolve Pattern ---
+// Layered noise creates organic, fractal-like dissolve regions
+float pattern = noise(@P * chf("scale"));
+pattern += noise(@P * chf("scale") * 2.0) * 0.5;
+pattern += noise(@P * chf("scale") * 4.0) * 0.25;
+
+// Normalize the combined noise to 0-1 range
+pattern = fit(pattern, 0, 1.75, 0, 1);
+
+// --- Determine Edge ---
+// Points where pattern crosses the dissolve threshold are "on the edge"
+float edge = chf("threshold");
+float edge_width = 0.15;  // Width of the glow band
+
+// Smooth transition zone around the edge
+float dissolved = smooth(edge - edge_width, edge, pattern);
+float at_edge   = 1.0 - abs(smooth(edge - edge_width, edge + edge_width, pattern) - dissolved);
+
+// --- Hide Dissolved Points ---
+// If dissolve progress exceeds this point's pattern value, it's gone
+float dissolve_progress = chf("dissolve");
+if (pattern < dissolve_progress) {
+    @Pscale = 0;  // Invisible but don't remove (keeps topology)
+    @Cd = {0, 0, 0};
+    return;
+}
+
+// --- Displacement: Push points outward at the dissolve front ---
+// Use curl noise for organic, non-divergent displacement near the edge
+float displacement_strength = at_edge * chf("pushdist");
+vector curl = curlnoise(@P * chf("scale") + vector(@Time * 0.5));
+@P += @N * displacement_strength * length(curl);
+
+// --- Color: White/grey base -> Orange/yellow at edge ---
+// Base color is subtle grey-white
+vector base_color = {0.85, 0.85, 0.88};
+
+// Edge color ramps from warm orange to bright yellow
+vector orange = {1.0, 0.45, 0.1};
+vector yellow = {1.0, 0.9, 0.3};
+
+// Blend between base and edge colors based on proximity to dissolve front
+float intensity = pow(at_edge, 0.6);  // Sharpen the glow falloff
+vector edge_color = lerp(orange, yellow, intensity);
+@Cd = lerp(base_color, edge_color, intensity * 0.8);
+
+// Add a bright core at the peak of the edge glow
+@Cd += yellow * pow(at_edge, 3.0) * 0.5;
+
+// --- Point Scale: Glow effect at dissolve edge ---
+// Points grow larger at the dissolve front for a radiant look
+float base_scale = 1.0;
+@Pscale = base_scale + (at_edge * chf("glowsize"));
+
+// ============================================
+// HOW IT WORKS
+// ============================================
+// 1. A layered noise pattern assigns each point a "dissolve threshold"
+//    value between 0 and 1. This creates the organic dissolve mask.
+//
+// 2. As the 'dissolve' parameter increases (0->1), more points fall
+//    below the threshold and disappear (pscale=0).
+//
+// 3. Points near the crossing boundary are "at the edge." We calculate
+//    this using smooth() transitions around the threshold. These edge
+//    points get special treatment:
+//
+//    - COLOR: Shift from grey-white to orange/yellow with a bright core
+//    - DISPLACEMENT: Curl noise pushes them outward along the normal
+//    - SCALE: Points grow larger, creating a soft glow/bloom effect
+//
+// 4. The result looks like organic material burning away with a luminous
+//    edge where the dissolve is actively happening.
+// ============================================

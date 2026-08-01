@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R3F Shader Patterns — Dissolve + Glow (Raw Three.js)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0f; overflow: hidden; font-family: system-ui, sans-serif; }
+    canvas { display: block; }
+    #info {
+      position: fixed; top: 20px; left: 0; width: 100%;
+      text-align: center; color: #ff9944; font-size: 14px;
+      pointer-events: none; text-shadow: 0 0 10px rgba(255,150,50,0.5);
+      z-index: 10;
+    }
+    #controls {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 16px; align-items: center; z-index: 10;
+    }
+    #controls label { color: #ccc; font-size: 13px; }
+    #controls input[type=range] {
+      width: 200px; accent-color: #ff7722;
+    }
+    #controls button {
+      padding: 6px 18px; border: 1px solid #ff7722; background: transparent;
+      color: #ff7722; border-radius: 4px; cursor: pointer; font-size: 13px;
+    }
+    #controls button:hover { background: #ff772233; }
+  </style>
+</head>
+<body>
+  <div id="info">
+    Dissolve + Glow Shader — R3F shaderMaterial patterns ported to raw Three.js
+  </div>
+  <div id="controls">
+    <label>Dissolve: <input id="progressSlider" type="range" min="0" max="1" step="0.005" value="0" /></label>
+    <button id="resetBtn">Reset</button>
+    <button id="loopBtn">Auto-Loop</button>
+  </div>
+
+  <!-- Three.js from CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ──────────────────────────────────────────────
+    // Vertex Shader
+    // Pattern from r3f-shaders skill: varyings for uv, normal, worldPosition
+    // ──────────────────────────────────────────────
+    const vertexShader = `
+      uniform float time;
+
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vWorldPosition;
+      varying vec3 vViewDirection;
+
+      void main() {
+        vUv = uv;
+        vNormal = normalize(normalMatrix * normal);
+        vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vViewDirection = normalize(cameraPosition - worldPos.xyz);
+
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    // ──────────────────────────────────────────────
+    // Fragment Shader
+    // Pattern from r3f-shaders skill: noise-based dissolve with edge glow
+    // Uses random() -> noise() -> fbm() chain, smoothstep for edge,
+    // fresnel for view-angle glow enhancement
+    // ──────────────────────────────────────────────
+    const fragmentShader = `
+      uniform float time;
+      uniform float progress;
+      uniform float noiseScale;
+      uniform vec3 edgeColor;
+      uniform vec3 baseColor;
+      uniform float glowWidth;
+
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vWorldPosition;
+      varying vec3 vViewDirection;
+
+      // --- Noise functions from r3f-shaders skill ---
+
+      float random(vec2 st) {
+        return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+      }
+
+      float noise(vec2 st) {
+        vec2 i = floor(st);
+        vec2 f = fract(st);
+        float a = random(i);
+        float b = random(i + vec2(1.0, 0.0));
+        float c = random(i + vec2(0.0, 1.0));
+        float d = random(i + vec2(1.0, 1.0));
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm(vec2 st) {
+        float value = 0.0;
+        float amplitude = 0.5;
+        float frequency = 1.0;
+
+        for (int i = 0; i < 6; i++) {
+          value += amplitude * noise(st * frequency);
+          st *= 2.0;
+          amplitude *= 0.5;
+          frequency *= 1.0;
+        }
+        return value;
+      }
+
+      void main() {
+        // Multi-octave noise on 3D-projected UV for organic dissolve
+        vec2 noiseUv = vUv * noiseScale;
+        noiseUv += vec2(time * 0.05, time * 0.03);  // slow drift
+
+        float n = fbm(noiseUv);
+        n += 0.3 * noise(vWorldPosition * 2.0 + time * 0.1); // 3D detail
+
+        // Dissolve threshold
+        if (n < progress) {
+          discard;
+        }
+
+        // --- Edge glow calculation ---
+        float edge = smoothstep(progress, progress + glowWidth, n);
+
+        // Fresnel for rim enhancement (brighter at edges facing camera)
+        float fresnel = pow(1.0 - dot(vViewDirection, vNormal), 2.5);
+
+        // Animated glow pulse
+        float pulse = 0.8 + 0.2 * sin(time * 2.0);
+
+        // Color gradient: hot yellow at edge -> deep orange -> base color
+        vec3 hotColor = vec3(1.0, 0.95, 0.6);       // bright yellow-white
+        vec3 warmColor = vec3(1.0, 0.5, 0.1);       // orange
+        vec3 coolEdge = vec3(1.0, 0.2, 0.02);       // deep red-orange
+
+        vec3 glowColor;
+        float distFromEdge = smoothstep(progress + glowWidth * 0.3, progress + glowWidth, n);
+        glowColor = mix(hotColor, warmColor, distFromEdge);
+        glowColor = mix(glowColor, coolEdge, fresnel);
+
+        // Blend glow into base color
+        vec3 finalColor = mix(glowColor * pulse * 2.0, baseColor, edge);
+
+        // Add emission sparkles near the edge
+        float sparkle = noise(vUv * noiseScale * 4.0 + time * 0.5);
+        sparkle = pow(sparkle, 8.0) * (1.0 - edge) * 3.0;
+        finalColor += hotColor * sparkle;
+
+        // Subtle darkening ahead of the wave
+        float preWave = smoothstep(progress - glowWidth * 0.5, progress, n);
+        finalColor *= mix(0.6, 1.0, preWave);
+
+        gl_FragColor = vec4(finalColor, 1.0);
+      }
+    `;
+
+    // ──────────────────────────────────────────────
+    // Scene Setup
+    // ──────────────────────────────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0f);
+
+    const camera = new THREE.PerspectiveCamera(
+      55, window.innerWidth / window.innerHeight, 0.1, 100
+    );
+    camera.position.set(0, 0, 3.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.8;
+
+    // ──────────────────────────────────────────────
+    // ShaderMaterial — mirrors the uniforms pattern
+    // from r3f-shaders skill (THREE.ShaderMaterial section)
+    // ──────────────────────────────────────────────
+    const uniforms = {
+      time:       { value: 0 },
+      progress:   { value: 0 },
+      noiseScale: { value: 8.0 },
+      edgeColor:  { value: new THREE.Color(1.0, 0.45, 0.05) },
+      baseColor:  { value: new THREE.Color(0.35, 0.35, 0.42) },
+      glowWidth:  { value: 0.12 }
+    };
+
+    const shaderMaterial = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      side: THREE.DoubleSide,
+      transparent: false,  // we discard pixels, no alpha blending needed
+    });
+
+    // ──────────────────────────────────────────────
+    // Multiple geometries for visual interest
+    // ──────────────────────────────────────────────
+    const geometries = [
+      new THREE.IcosahedronGeometry(3.0, 4),   // main sphere-ish
+      new THREE.TorusKnotGeometry(1.6, 0.5, 100, 16), // torus knot
+      new THREE.OctahedronGeometry(2.0, 0),     // octahedron
+    ];
+
+    const meshes = [];
+    const spacing = 2.8;
+
+    geometries.forEach((geo, i) => {
+      const mat = shaderMaterial.clone();
+      // Give each mesh a slightly different base color
+      mat.uniforms.baseColor.value = new THREE.Color().setHSL(0.6 + i * 0.08, 0.15, 0.35);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.x = (i - 1) * spacing;
+      mesh.position.y = Math.sin(i * 1.2) * 0.3;
+      scene.add(mesh);
+      meshes.push(mesh);
+    });
+
+    // Ambient particles
+    const particleCount = 400;
+    const particleGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3]     = (Math.random() - 0.5) * 30;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 30;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      color: 0xff8844, size: 0.04, transparent: true, opacity: 0.6
+    });
+    scene.add(new THREE.Points(particleGeo, particleMat));
+
+    // ──────────────────────────────────────────────
+    // Controls
+    // ──────────────────────────────────────────────
+    let autoLoop = false;
+    let loopDirection = 1;
+    const slider = document.getElementById('progressSlider');
+    const resetBtn = document.getElementById('resetBtn');
+    const loopBtn = document.getElementById('loopBtn');
+
+    slider.addEventListener('input', () => {
+      const val = parseFloat(slider.value);
+      meshes.forEach(m => { m.material.uniforms.progress.value = val; });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      autoLoop = false;
+      loopBtn.textContent = 'Auto-Loop';
+      slider.value = 0;
+      meshes.forEach(m => { m.material.uniforms.progress.value = 0; });
+    });
+
+    loopBtn.addEventListener('click', () => {
+      autoLoop = !autoLoop;
+      loopBtn.textContent = autoLoop ? 'Stop Loop' : 'Auto-Loop';
+    });
+
+    // ──────────────────────────────────────────────
+    // Resize handler
+    // ──────────────────────────────────────────────
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ──────────────────────────────────────────────
+    // Animation Loop — mirrors useFrame pattern
+    // from r3f-shaders skill: updating uniforms each frame
+    // ──────────────────────────────────────────────
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Update time uniform (like useFrame)
+      meshes.forEach(mesh => {
+        mesh.material.uniforms.time.value = elapsed;
+        mesh.rotation.y = elapsed * 0.15 + meshes.indexOf(mesh);
+      });
+
+      // Auto-loop dissolve
+      if (autoLoop) {
+        const cycle = (Math.sin(elapsed * 0.4) * 0.5 + 0.5); // 0..1
+        slider.value = cycle;
+        meshes.forEach(m => { m.material.uniforms.progress.value = cycle; });
+      }
+
+      // Subtle floating motion
+      meshes.forEach((mesh, i) => {
+        mesh.position.y = Math.sin(elapsed * 0.5 + i * 2.0) * 0.3;
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
