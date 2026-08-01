@@ -2,7 +2,39 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 14)
+**Date:** 2026-08-01 (updated with Round 15)
+
+---
+
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15)
+
+| Rank | Skill | Source | Total | Round | Verdict |
+|---|---|---|---|---|---|
+| 1 | **ue-hlsl-materials** | EzekielNOR | **89/100** | R1 | Deepest shader skill ever seen — linter, safety guards, exact node wiring |
+| 2 | **ascii-dither-shader** | Codeptor | **90/100** | R15 | Research-backed GPU dithering — 14 algorithms, GLSL/WGSL, CRT effects |
+| 3 | **ascii-shader-tsx** | Codeptor | **89/100** | R15 | Self-contained React ASCII components — simplex noise, FX pipeline, border glow |
+| 4 | **particle-system** | iart-ai | **89/100** | R15 | GPU particles at 60k+ scale — curl noise, flow fields, confetti flutter trick |
+| 5 | **awwwards-motion** | skill-marketplace | **83/100** | R14 | Encyclopedic creative web reference — noise, particles, FBO, post-processing, Fresnel |
+| 6 | **shader-programming** | gamedev-skills | **80/100** | R1 | Best cross-engine fundamentals, portable GLSL↔HLSL |
+| 7 | **web-shaders-agent-kit** | owenob1 | **87/100** | R15 | Full web shader platform matrix — GLSL/WGSL/TSL/R3F, best pitfall awareness |
+| 8 | **unity-shader-dev** | Alex-Rachel | **85/100** | R15 | Massive 116-file reference library, delivery path system, compute shader templates |
+| 9 | **web-shader-extractor** | xiaogoulingdi | **84/100** | R15 | Shader reverse-engineering from URLs — FBO pipelines, motion choreography, TSL deobfuscation |
+| 10 | **urp-hlsl-templates** | Cyanilux/NiloCat | **78/100** | R14 | Rock-solid URP scaffolding, SRP Batcher, Built-in→URP cheat sheet |
+| 11 | **mobile-shader-optimization** | Cyanilux/NiloCat | **78/100** | R14 | Mobile GPU architecture mastery — TBDR, Mali/Adreno/PowerVR deep dive |
+| 12 | **godot-shaders** | gamedev-skills | **78/100** | R1 | Polished Godot-specific shader skill, both 2D+3D |
+| 13 | **td-glsl** + **td-glsl-vertex** | rheadsh | **75/100** | R1 | Solid TouchDesigner GLSL, TOP+MAT coverage |
+| 14 | **water-fluid-shaders** | adevra | **81/100** | R15 | Mobile water tier-budgeting framework — Gerstner waves, foam, depth coloring |
+| 15 | **webgl-shader-constraints** | adevra | **82/100** | R15 | WebGL 1.0/2.0 constraint guide — Unity variant stripping, loop/indexing workarounds |
+| 16 | **hou-vex** | rheadsh | **72/100** | R1 | Functional VEX for Houdini, SOP+SHOP, performance-aware |
+| 17 | **shader-glsl** | skill-marketplace | **71/100** | R14 | Complete web GLSL with standalone HTML deliverable + seek/freeze harness |
+| 18 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **69/100** | R14 | 5-path classification system, recipe library for common effects |
+| 19 | **web-shaders** | skill-marketplace | **68/100** | R14 | Best platform matrix + pitfall coverage, but asks before writing code |
+| 20 | **shader-artist** | generative-art-pack | **65/100** | R14 | Direct dissolve coverage, GLSL+TSL dual-platform, but brutally brief (728 tokens) |
+| 21 | **shaderbase-skills** | skill-marketplace | **57/100** | R14 | Modular GLSL toolkit — all building blocks present, no composition guide |
+| 22 | **shader-graph-best-practices** | Cyanilux/NiloCat | **46/100** | R14 | Unity Shader Graph node guidance, mobile perf expert, but not code-producing |
+| 23 | **replicate-shader** | otcombo | **42/100** | R14 | Novel shader reverse-engineering from URLs — needs a reference site, not text briefs |
+| 24 | **builtin-to-urp** | geuneda | **42/100** | R14 | Built-in→URP migration specialist — needs source shader file, can't author |
+| 25 | **shadertoy-to-flutter** | skill-marketplace | **38/100** | R14 | Brilliant converter (SkSL restrictions, Flutter specifics), but can't author from scratch |
 
 ---
 
@@ -358,9 +390,7 @@ Built-in→URP migration specialist. Vertex stream analysis is unique. Requires 
 ### shadertoy-to-flutter (38/100)
 Brilliant converter with SkSL restriction awareness. "Change only what Flutter forces you to change" principle. Cannot author shaders from scratch — needs Shadertoy source.
 
----
-
-## Methodology Notes
+--
 
 ### Round 1 Methodology
 - All 6 skills were tested on the same brief: "Write a dissolve shader with a glowing edge effect"
@@ -412,11 +442,44 @@ Brilliant converter with SkSL restriction awareness. "Change only what Flutter f
 **Final recommendation for a complete shader skill portfolio:**
 1. **ue-hlsl-materials** — Unreal Engine (authoring)
 2. **shader-programming** — Cross-engine fundamentals
-3. **awwwards-motion** — Creative web (GLSL + R3F + post-processing)
-4. **urp-hlsl-templates** — Unity URP (authoring)
-5. **mobile-shader-optimization** — Unity mobile (optimization, pair with #4)
-6. **godot-shaders** — Godot (authoring)
-7. **shader-glsl** — General web GLSL (authoring, standalone HTML)
-8. **web-shaders** — Platform consultation + debugging
-9. **replicate-shader** — When you have a reference URL
-10. **builtin-to-urp** — When migrating projects
+3. **ascii-dither-shader** — GPU dithering (GLSL/WGSL, 14 algorithms)
+4. **ascii-shader-tsx** — React/TSX ASCII components (zero-dep)
+5. **web-shaders-agent-kit** — Full web platform matrix (GLSL/WGSL/TSL)
+6. **unity-shader-dev** — Unity URP (116-file reference library)
+7. **particle-system** — GPU particles (60k+, curl noise)
+8. **awwwards-motion** — Creative web (GLSL + R3F + post-processing)
+9. **urp-hlsl-templates** — Unity URP (authoring)
+10. **mobile-shader-optimization** — Unity mobile (optimization, pair with #9)
+11. **godot-shaders** — Godot (authoring)
+12. **shader-glsl** — General web GLSL (authoring, standalone HTML)
+13. **web-shaders** — Platform consultation + debugging
+14. **web-shader-extractor** — When you need to reverse-engineer a website
+15. **water-fluid-shaders** — Unity mobile water shaders
+16. **webgl-shader-constraints** — WebGL 1.0/2.0 compatibility
+17. **builtin-to-urp** — When migrating projects
+
+### Round 15 Sources
+- Helios agent web search for "shader skill claude", "WGSL shader skill", "WebGPU shader", "compute shader skill", "GLSL shader agent skill marketplace"
+- GitHub API search for `filename:SKILL.md shader glsl wgsl`
+- 8 new shader skills discovered and evaluated
+- New sources: [owenob1/web-shaders-agent-kit](https://github.com/owenob1/web-shaders-agent-kit), [Alex-Rachel/unity_shader_dev](https://github.com/Alex-Rachel/unity_shader_dev), [Codeptor/ascii-dither-shader](https://github.com/Codeptor/ascii-dither-shader), [Codeptor/ascii-shader-tsx](https://github.com/Codeptor/ascii-shader-tsx), [xiaogoulingdi/web-shader-extractor-skill](https://github.com/xiaogoulingdi/web-shader-extractor-skill), [iart-ai/webgl-animation-skills](https://github.com/iart-ai/webgl-animation-skills) (particle-system sub-skill), [adevra/unity-shader-agent-skills](https://github.com/adevra/unity-shader-agent-skills) (water-fluid-shaders + webgl-shader-constraints sub-skills)
+
+**Key finding R15:** The ASCII/dither niche is emerging as a strong category — Codeptor's two skills (ascii-dither-shader at 90, ascii-shader-tsx at 89) are backed by peer-reviewed research and produce production-quality output. WGSL/WebGPU coverage was completely missing from R1-R14; web-shaders-agent-kit fills this gap. Unity compute shader simulation remains underserved — unity-shader-dev has the structure but thin compute content.
+
+**New gaps identified:**
+- No dedicated compute shader skill (GPGPU, raytracing, mesh shaders)
+- No Godot shader with actual compute/visual shader coverage
+- No dedicated post-processing pipeline skill (bloom, SSAO, DOF as a system)
+- No shader for VR/XR platforms (OpenXR, WebXR)
+- WebGPU compute shaders are barely covered anywhere
+
+**Category map of all 25 skills tested:**
+- **Game Engine (5):** ue-hlsl-materials, shader-programming, godot-shaders, td-glsl+td-glsl-vertex, hou-vex
+- **Web/Creative (7):** awwwards-motion, shader-glsl, web-shaders, web-shaders-agent-kit, shader-artist, particle-system, web-shader-extractor
+- **ASCII/Dither (2):** ascii-dither-shader, ascii-shader-tsx
+- **Unity URP (6):** urp-hlsl-templates, mobile-shader-optimization, shader-graph-best-practices, unity-shader-dev, water-fluid-shaders, webgl-shader-constraints
+- **HLSL/Unreal (2):** hlsl-shader-skill, ue-hlsl-materials (overlaps)
+- **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
+- **Toolkit/Library (1):** shaderbase-skills
+
+**Most improved category:** Web/Creative now has 7 skills (up from 4 in R14), led by the new WGSL/WebGPU coverage. ASCII/Dither is an entirely new category with two high-scoring skills.

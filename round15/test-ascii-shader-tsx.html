@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASCII Shader TSX — Noise Field + Dissolve + Glow</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #050508;
+      overflow: hidden;
+    }
+    #root {
+      width: 100%; height: 100vh;
+      position: relative;
+    }
+    #root canvas {
+      display: block;
+    }
+    .info-overlay {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: rgba(0, 240, 180, 0.5);
+      letter-spacing: 0.1em;
+      pointer-events: none;
+      text-transform: uppercase;
+      z-index: 10;
+      text-shadow: 0 0 8px rgba(0, 240, 180, 0.3);
+    }
+  </style>
+  <!-- React 18 + Babel standalone for in-browser TSX transpilation -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <div class="info-overlay">procedural noise · dissolve reveal · border glow · ascii canvas</div>
+
+  <script type="text/babel" data-type="module">
+    /* ========================================================================
+     * ASCII Shader TSX — Test Component: Noise Field + Dissolve + Glow
+     * Round 15 Skill Evaluation
+     *
+     * This component demonstrates:
+     * - Simplex3 noise → procedural value field
+     * - Dissolve reveal effect (time-based mask)
+     * - Border glow overlay
+     * - Proper canvas architecture (ResizeObserver, HiDPI, cleanup, a11y)
+     * ======================================================================== */
+
+    const { useRef, useEffect, useState, useCallback } = React;
+
+    // ------------------------------------------------------------------
+    // Simplex Noise 3D (from generative.md reference)
+    // ------------------------------------------------------------------
+    const grad3 = [
+      [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],
+      [1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],
+      [0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1],
+    ];
+
+    const perm = new Uint8Array([
+      151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,
+      142,8,99,37,240,21,10,23,190,6,148,247,120,234,75,0,26,197,62,94,252,219,
+      203,117,35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,
+      74,165,71,134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,
+      220,105,92,41,55,46,245,40,244,102,143,54,65,25,63,161,1,216,80,73,209,76,
+      132,187,208,89,18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,
+      186,3,64,52,217,226,250,124,123,5,202,38,147,118,126,255,82,85,212,207,206,
+      59,227,47,16,58,17,182,189,28,42,223,183,170,213,119,248,152,2,44,154,163,
+      70,221,153,101,155,167,43,172,9,129,22,39,253,19,98,108,110,79,113,224,232,
+      178,185,112,104,218,246,97,228,251,34,242,193,238,210,144,12,191,179,162,
+      241,81,51,145,235,249,14,239,107,49,192,214,31,181,199,106,157,184,84,204,
+      176,115,121,50,45,127,4,150,254,138,236,205,93,222,114,67,29,24,72,243,141,
+      128,195,78,66,215,61,156,180,
+      151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,
+      142,8,99,37,240,21,10,23,190,6,148,247,120,234,75,0,26,197,62,94,252,219,
+      203,117,35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,
+      74,165,71,134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,
+      220,105,92,41,55,46,245,40,244,102,143,54,65,25,63,161,1,216,80,73,209,76,
+      132,187,208,89,18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,
+      186,3,64,52,217,226,250,124,123,5,202,38,147,118,126,255,82,85,212,207,206,
+      59,227,47,16,58,17,182,189,28,42,223,183,170,213,119,248,152,2,44,154,163,
+      70,221,153,101,155,167,43,172,9,129,22,39,253,19,98,108,110,79,113,224,232,
+      178,185,112,104,218,246,97,228,251,34,242,193,238,210,144,12,191,179,162,
+      241,81,51,145,235,249,14,239,107,49,192,214,31,181,199,106,157,184,84,204,
+      176,115,121,50,45,127,4,150,254,138,236,205,93,222,114,67,29,24,72,243,141,
+      128,195,78,66,215,61,156,180,
+    ]);
+    const permMod12 = new Uint8Array(512);
+    for (let i = 0; i < 512; i++) permMod12[i] = perm[i] % 12;
+
+    function simplex3(x, y, z) {
+      const F3 = 1 / 3, G3 = 1 / 6;
+      const s = (x + y + z) * F3;
+      const i = Math.floor(x + s), j = Math.floor(y + s), k = Math.floor(z + s);
+      const t = (i + j + k) * G3;
+      const X0 = i - t, Y0 = j - t, Z0 = k - t;
+      const x0 = x - X0, y0 = y - Y0, z0 = z - Z0;
+      let i1, j1, k1, i2, j2, k2;
+      if (x0 >= y0) {
+        if (y0 >= z0)      { i1=1;j1=0;k1=0;i2=1;j2=1;k2=0 }
+        else if (x0 >= z0) { i1=1;j1=0;k1=0;i2=1;j2=0;k2=1 }
+        else               { i1=0;j1=0;k1=1;i2=1;j2=0;k2=1 }
+      } else {
+        if (y0 < z0)       { i1=0;j1=0;k1=1;i2=0;j2=1;k2=1 }
+        else if (x0 < z0)  { i1=0;j1=1;k1=0;i2=0;j2=1;k2=1 }
+        else               { i1=0;j1=1;k1=0;i2=1;j2=1;k2=0 }
+      }
+      const x1=x0-i1+G3, y1=y0-j1+G3, z1=z0-k1+G3;
+      const x2=x0-i2+2*G3, y2=y0-j2+2*G3, z2=z0-k2+2*G3;
+      const x3=x0-1+3*G3, y3=y0-1+3*G3, z3=z0-1+3*G3;
+      const ii = i&255, jj = j&255, kk = k&255;
+      let n0=0,n1=0,n2=0,n3=0;
+      let s0 = 0.6 - x0*x0 - y0*y0 - z0*z0;
+      if (s0 > 0) {
+        const gi = permMod12[ii + perm[jj + perm[kk]]];
+        s0 *= s0; n0 = s0 * s0 * (grad3[gi][0]*x0 + grad3[gi][1]*y0 + grad3[gi][2]*z0);
+      }
+      let s1 = 0.6 - x1*x1 - y1*y1 - z1*z1;
+      if (s1 > 0) {
+        const gi = permMod12[ii+i1 + perm[jj+j1 + perm[kk+k1]]];
+        s1 *= s1; n1 = s1 * s1 * (grad3[gi][0]*x1 + grad3[gi][1]*y1 + grad3[gi][2]*z1);
+      }
+      let s2 = 0.6 - x2*x2 - y2*y2 - z2*z2;
+      if (s2 > 0) {
+        const gi = permMod12[ii+i2 + perm[jj+j2 + perm[kk+k2]]];
+        s2 *= s2; n2 = s2 * s2 * (grad3[gi][0]*x2 + grad3[gi][1]*y2 + grad3[gi][2]*z2);
+      }
+      let s3 = 0.6 - x3*x3 - y3*y3 - z3*z3;
+      if (s3 > 0) {
+        const gi = permMod12[ii+1 + perm[jj+1 + perm[kk+1]]];
+        s3 *= s3; n3 = s3 * s3 * (grad3[gi][0]*x3 + grad3[gi][1]*y3 + grad3[gi][2]*z3);
+      }
+      return 32 * (n0 + n1 + n2 + n3);
+    }
+
+    // ------------------------------------------------------------------
+    // HSV to RGB (from generative.md)
+    // ------------------------------------------------------------------
+    function hsv2rgb(h, s, v) {
+      h = ((h % 1) + 1) % 1;
+      const c = v * s;
+      const x = c * (1 - Math.abs((h * 6) % 2 - 1));
+      const m = v - c;
+      const h6 = h * 6;
+      let r = 0, g = 0, b = 0;
+      if (h6 < 1)      { r = c; g = x }
+      else if (h6 < 2) { r = x; g = c }
+      else if (h6 < 3) { g = c; b = x }
+      else if (h6 < 4) { g = x; b = c }
+      else if (h6 < 5) { r = x; b = c }
+      else              { r = c; b = x }
+      return [Math.round((r+m)*255), Math.round((g+m)*255), Math.round((b+m)*255)];
+    }
+
+    // ------------------------------------------------------------------
+    // Hash function for deterministic dissolve pattern
+    // ------------------------------------------------------------------
+    function hashF(x, y) {
+      let h = (x * 374761393 + y * 668265263) | 0;
+      h = ((h ^ (h >> 13)) * 1274126177) | 0;
+      return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+    }
+
+    // ------------------------------------------------------------------
+    // Border Glow (from effects.md)
+    // ------------------------------------------------------------------
+    function renderBorderGlow(ctx, width, height, color, glowWidth) {
+      const gw = Math.min(width, height) * glowWidth;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+
+      const edges = [
+        { x0: 0, y0: 0, x1: gw, y1: 0, rx: 0, ry: 0, rw: gw, rh: height },
+        { x0: width, y0: 0, x1: width - gw, y1: 0, rx: width - gw, ry: 0, rw: gw, rh: height },
+        { x0: 0, y0: 0, x1: 0, y1: gw, rx: 0, ry: 0, rw: width, rh: gw },
+        { x0: 0, y0: height, x1: 0, y1: height - gw, rx: 0, ry: height - gw, rw: width, rh: gw },
+      ];
+
+      for (const e of edges) {
+        const grad = ctx.createLinearGradient(e.x0, e.y0, e.x1, e.y1);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(e.rx, e.ry, e.rw, e.rh);
+      }
+
+      const cornerR = gw * 1.5;
+      const corners = [[0,0],[width,0],[0,height],[width,height]];
+      for (const [cx, cy] of corners) {
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cornerR);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cornerR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // Bloom effect (from effects.md, simplified)
+    // ------------------------------------------------------------------
+    function applyBloom(ctx, width, height) {
+      const bw = Math.ceil(width / 4), bh = Math.ceil(height / 4);
+      const bloomCanvas = document.createElement('canvas');
+      bloomCanvas.width = bw; bloomCanvas.height = bh;
+      const bctx = bloomCanvas.getContext('2d');
+
+      bctx.drawImage(ctx.canvas, 0, 0, width, height, 0, 0, bw, bh);
+
+      const imageData = bctx.getImageData(0, 0, bw, bh);
+      const data = imageData.data;
+      const threshold = 153; // 0.6 * 255
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = data[i] * 0.2126 + data[i+1] * 0.7152 + data[i+2] * 0.0722;
+        if (lum < threshold) {
+          data[i] = data[i+1] = data[i+2] = 0;
+        }
+      }
+      bctx.putImageData(imageData, 0, 0);
+
+      // Multi-pass blur
+      for (let p = 0; p < 2; p++) {
+        const tmp = document.createElement('canvas');
+        tmp.width = bw; tmp.height = bh;
+        const tc = tmp.getContext('2d');
+        tc.filter = 'blur(4px)';
+        tc.drawImage(bloomCanvas, 0, 0);
+        bctx.clearRect(0, 0, bw, bh);
+        bctx.drawImage(tmp, 0, 0);
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.2;
+      ctx.drawImage(bloomCanvas, 0, 0, bw, bh, 0, 0, width, height);
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // Main Component
+    // ------------------------------------------------------------------
+    function NoiseDissolveGlow() {
+      const canvasRef = useRef(null);
+      const animRef = useRef(0);
+      const bloomCacheRef = useRef(null);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        const startTime = performance.now();
+        let w = 0, h = 0;
+
+        // --- Config ---
+        const FONT_SIZE = 13;
+        const CHARSET = ' .:;+=xX$&';
+        const NOISE_SCALE = 0.015;
+        const SPEED = 1.0;
+        const DISSOLVE_DURATION = 5; // seconds for full reveal
+
+        // --- Resize with HiDPI ---
+        const resize = () => {
+          const parent = canvas.parentElement || canvas;
+          const rect = parent.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          w = rect.width;
+          h = rect.height;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          canvas.style.width = w + 'px';
+          canvas.style.height = h + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+
+        const ro = new ResizeObserver(resize);
+        ro.observe(canvas.parentElement || canvas);
+        resize();
+
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // --- Cell grid ---
+        const cellWidth = FONT_SIZE * 0.6;
+        const cellHeight = FONT_SIZE * 1.2;
+
+        // --- Dissolve mask (precomputed per-cell thresholds) ---
+        let dissolveMask = null;
+
+        const buildDissolveMask = (cols, rows) => {
+          dissolveMask = new Float32Array(cols * rows);
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              // Hash-based: each cell reveals at a different time
+              const cellHash = hashF(x * 7 + 3, y * 13 + 11);
+              // Add some spatial clustering with noise
+              const spatial = simplex3(x * 0.05, y * 0.05, 0) * 0.3;
+              dissolveMask[y * cols + x] = Math.max(0, Math.min(1, cellHash + spatial));
+            }
+          }
+        };
+
+        // --- Render loop ---
+        const render = () => {
+          const t = (performance.now() - startTime) / 1000 * SPEED;
+
+          // Dissolve progress: 0 → 1 over DISSOLVE_DURATION seconds
+          const dissolveProgress = Math.min(1, t / DISSOLVE_DURATION);
+
+          const cols = Math.max(1, Math.floor(w / cellWidth));
+          const rows = Math.max(1, Math.floor(h / cellHeight));
+
+          // Rebuild dissolve mask if grid size changed
+          if (!dissolveMask || dissolveMask.length !== cols * rows) {
+            buildDissolveMask(cols, rows);
+          }
+
+          // Clear
+          ctx.fillStyle = '#050508';
+          ctx.fillRect(0, 0, w, h);
+
+          // Set up font
+          ctx.font = `${FONT_SIZE}px "Courier New", "Consolas", monospace`;
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+
+          const cx = cols * 0.5;
+          const cy = rows * 0.5;
+          const maxDist = Math.sqrt(cx * cx + cy * cy);
+
+          // --- Draw ASCII noise field ---
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              const idx = y * cols + x;
+
+              // Dissolve check: cell is revealed when dissolveProgress > threshold
+              const threshold = dissolveMask[idx];
+              if (dissolveProgress < threshold) continue;
+
+              // Cell-specific reveal timing for staggered effect
+              const cellReveal = (dissolveProgress - threshold) / (1 - threshold);
+              const revealFade = Math.min(1, cellReveal * 3); // quick fade-in per cell
+
+              // --- Noise value field ---
+              const nx = x * NOISE_SCALE;
+              const ny = y * NOISE_SCALE;
+              const n1 = simplex3(nx, ny, t * 0.2);
+              const n2 = simplex3(nx * 2.1 + 5.2, ny * 2.1 + 1.7, t * 0.15) * 0.5;
+              const n3 = simplex3(nx * 0.5, ny * 0.5, t * 0.1 + 10) * 0.8;
+              let b = (n1 + n2 + n3 + 1.3) * 0.25;
+
+              // --- Vignette ---
+              const dx = (x - cx) / cx;
+              const dy = (y - cy) / cy;
+              const vignette = 1 - Math.sqrt(dx * dx + dy * dy) * 0.5;
+              b *= Math.max(0, vignette);
+
+              // --- Character selection ---
+              const clamped = Math.max(0, Math.min(1, b));
+              const charIdx = Math.floor(clamped * (CHARSET.length - 1));
+              const char = CHARSET[charIdx];
+              if (char === ' ') continue;
+
+              // --- Color: HSV based on angle + distance ---
+              const angle = Math.atan2(y - cy, x - cx);
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              const hue = ((angle / (Math.PI * 2)) + 0.5 + t * 0.04) % 1;
+              const sat = 0.5 + dist * 0.4;
+              const val = 0.2 + clamped * 0.8;
+              const [r, g, bl] = hsv2rgb(hue, sat, val);
+
+              ctx.fillStyle = `rgba(${r},${g},${bl},${revealFade.toFixed(2)})`;
+              ctx.fillText(char, x * cellWidth, y * cellHeight);
+            }
+          }
+
+          // --- Bloom pass ---
+          if (dissolveProgress > 0.3) {
+            applyBloom(ctx, w, h);
+          }
+
+          // --- Border Glow ---
+          const glowColor = `rgba(0, 220, 180, ${Math.min(0.35, dissolveProgress * 0.5)})`;
+          renderBorderGlow(ctx, w, h, glowColor, 0.08);
+
+          // --- Scanlines (subtle) ---
+          if (dissolveProgress > 0.5) {
+            const scanAlpha = (dissolveProgress - 0.5) * 0.06;
+            ctx.fillStyle = `rgba(0,0,0,${scanAlpha.toFixed(3)})`;
+            for (let sy = 0; sy < h; sy += 3) {
+              ctx.fillRect(0, sy, w, 1);
+            }
+          }
+
+          if (!prefersReduced) {
+            animRef.current = requestAnimationFrame(render);
+          }
+        };
+
+        animRef.current = requestAnimationFrame(render);
+
+        // --- Cleanup ---
+        return () => {
+          cancelAnimationFrame(animRef.current);
+          ro.disconnect();
+        };
+      }, []); // stable deps — component is self-contained
+
+      return (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          style={{ display: 'block', width: '100%', height: '100%' }}
+        />
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Mount
+    // ------------------------------------------------------------------
+    const rootEl = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootEl);
+    root.render(<NoiseDissolveGlow />);
+  </script>
+</body>
+</html>

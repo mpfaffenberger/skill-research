@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dissolve Shader — Glowing Edge</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- ======================================================================
+     VERTEX SHADER — fullscreen quad via two triangles
+     ====================================================================== -->
+<script id="vs" type="x-shader/x-vertex">
+#version 300 es
+precision highp float;
+
+// Simple attribute: 2D position for the quad (0,0 -> 1,1 mapped to NDC)
+in vec2 a_pos;
+out vec2 vUv;
+
+void main() {
+    vUv = a_pos;
+    gl_Position = vec4(a_pos * 2.0 - 1.0, 0.0, 1.0);
+}
+</script>
+
+<!-- ======================================================================
+     FRAGMENT SHADER — dissolve with glow
+     ====================================================================== -->
+<script id="fs" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+
+in  vec2  vUv;
+out vec4  fragColor;
+
+uniform vec2  uResolution;  // canvas pixel size (width, height)
+uniform float uTime;        // elapsed seconds
+
+// ------------------------------------------------------------------
+// Simplex 2D noise (classic 2D implementation)
+// ------------------------------------------------------------------
+vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+
+float snoise(vec2 v) {
+    const vec4 C = vec4(
+         0.211324865405187,  // (3.0 - sqrt(3.0)) / 6.0
+        -0.577350269189626,  // -1.0 / sqrt(3.0)
+         0.086013714370246,  // (sqrt(3.0) - 2.0) / 6.0
+         0.577350269189626   // 1.0 / sqrt(3.0)
+    );
+
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = step(x0.y, x0.x); // tri-slope x-swap
+    vec2 x1 = x0 - i1 + C.yy;
+    vec2 x2 = x0 - 0.5 + C.zz;
+
+    i = mod(i, 289.0);
+    vec3 p = permute(
+        permute(i.y + vec3(0.0, i1.x, 1.0))
+        + i.x + vec3(0.0, i1.y, 1.0)
+    );
+
+    vec3 m = max(0.5 - vec3(
+        dot(x0, x0), dot(x1, x1), dot(x2, x2)
+    ), 0.0);
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+
+    m *= m; m *= m;
+    return 42.0 * dot(m * m, a0 * a0 * x + h * h * x);
+}
+
+// ------------------------------------------------------------------
+// Fractal Brownian Motion — layer noise for organic texture
+// ------------------------------------------------------------------
+float fbm(vec2 uv) {
+    float value = 0.0;
+    float amplitude = 0.55;
+    float frequency = 1.0;
+    float phase = 0.0;
+
+    for (int i = 0; i < 5; i++) {
+        phase = snoise(uv * frequency + phase);
+        value += amplitude * phase;
+        amplitude *= 0.5;
+        frequency *= 2.0;
+    }
+    return value;
+}
+
+// ------------------------------------------------------------------
+// Main
+// ------------------------------------------------------------------
+void main() {
+    // Correct aspect so circles stay circular (from skill §4)
+    vec2 uv = vUv;
+    uv.x *= uResolution.x / uResolution.y;
+    vec2 centered = uv - 0.5;
+
+    // ---------- Dissolve mask ----------
+    float t = mod(uTime * 0.3, 3.0);            // cycle every 3s
+    vec2 slowDrift = vec2(sin(uTime * 0.1), cos(uTime * 0.15)) * 0.15;
+    float noise = fbm(centered * 4.0 + slowDrift);
+
+    // Smooth dissolve: noise pushes threshold up/down
+    float threshold = smoothstep(0.0, 1.0, t) - 0.2;
+    float mask = smoothstep(threshold - 0.06, threshold + 0.06, noise);
+
+    // ---------- Glow gradient ----------
+    // Edge width for the glow halo
+    float glowEdge = smoothstep(threshold - 0.18, threshold + 0.02, noise)
+                   - smoothstep(threshold - 0.02, threshold + 0.12, noise);
+
+    // Color ramp: white → orange → deep red (outer = red, inner = white)
+    vec3 glowColor = mix(
+        vec3(0.5, 0.0, 0.0),       // deep red (outer edge)
+        mix(
+            vec3(1.0, 0.35, 0.0),  // orange (mid)
+            vec3(1.0, 0.95, 0.85), // warm white (inner edge)
+            smoothstep(threshold - 0.02, threshold + 0.08, noise)
+        ),
+        smoothstep(threshold - 0.15, threshold + 0.0, noise)
+    );
+
+    // Intensity curve — punch up the middle
+    float glowIntensity = glowEdge * 2.5;
+
+    // ---------- Surface ----------
+    vec3 surfaceColor = vec3(0.06, 0.08, 0.12);   // dark slate-blue
+
+    // Subtle detail on the surface
+    float surfNoise = fbm(centered * 8.0 + uTime * 0.05);
+    surfaceColor += vec3(0.04, 0.05, 0.08) * (surfNoise * 0.5 + 0.5);
+
+    // Edge vignette for atmosphere
+    float vignette = 1.0 - 0.4 * length(centered);
+    surfaceColor *= vignette;
+
+    // ---------- Composite ----------
+    vec3 color = mix(surfaceColor, vec3(0.0), mask);
+    color += glowColor * glowIntensity;
+
+    // Subtle bloom-like spread on the glow
+    float bloom = smoothstep(threshold - 0.3, threshold + 0.15, noise)
+                - smoothstep(threshold - 0.01, threshold + 0.3, noise);
+    color += vec3(1.0, 0.4, 0.05) * bloom * 0.3;
+
+    // Tone-mapping to keep glow from blowing out (Reinhard)
+    color = color / (1.0 + color);
+
+    // Gamma
+    color = pow(color, vec3(1.0 / 2.2));
+
+    // Reset after cycle
+    if (t > 2.6) {
+        // Fade back in: reverse dissolve
+        float fadeIn = smoothstep(2.6, 3.0, t);
+        color = mix(vec3(0.0), surfaceColor * vignette, fadeIn);
+    }
+
+    fragColor = vec4(color, 1.0);
+}
+</script>
+
+<!-- ======================================================================
+     JS — Raw WebGL2 boilerplate (skill §1: GLSL ES 3.00, #version 300 es)
+     ====================================================================== -->
+<script>
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { antialias: false });
+if (!gl) { alert('WebGL2 not supported'); throw new Error(); }
+
+/* ── helpers ─────────────────────────────────────────────── */
+function compileShader(gl, el, type) {
+    const src = el.textContent;
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        console.error(gl.getShaderInfoLog(s));
+    return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl, document.getElementById('vs'), gl.VERTEX_SHADER));
+gl.attachShader(prog, compileShader(gl, document.getElementById('fs'), gl.FRAGMENT_SHADER));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+    console.error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+/* ── fullscreen quad (two triangles via 6 verts) ─────────── */
+const pos = new Float32Array([
+    0, 0,  1, 0,  0, 1,
+    0, 1,  1, 0,  1, 1,
+]);
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+
+const aPos = gl.getAttribLocation(prog, 'a_pos');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+/* ── uniforms ────────────────────────────────────────────── */
+const uTime       = gl.getUniformLocation(prog, 'uTime');
+const uResolution = gl.getUniformLocation(prog, 'uResolution');
+
+/* ── resize ──────────────────────────────────────────────── */
+function resize() {
+    const dpr = Math.min(devicePixelRatio, 2);
+    canvas.width  = innerWidth  * dpr;
+    canvas.height = innerHeight * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+}
+addEventListener('resize', resize);
+resize();
+
+/* ── render loop ─────────────────────────────────────────── */
+const t0 = performance.now();
+(function frame() {
+    const elapsed = (performance.now() - t0) / 1000;
+    gl.uniform1f(uTime, elapsed);
+    gl.uniform2f(uResolution, canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
