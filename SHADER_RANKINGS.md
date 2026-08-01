@@ -2,11 +2,11 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 17)
+**Date:** 2026-08-01 (updated with Round 18)
 
 ---
 
-## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17)
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17 + Round 18)
 
 | Rank | Skill | Source | Total | Round | Verdict |
 |---|---|---|---|---|---|
@@ -46,6 +46,13 @@
 | 34 | **threejs-shaders** | Hdjaudpok | **79/100** | R17 | Best Three.js shader integration — ShaderMaterial, RawShaderMaterial, onBeforeCompile |
 | 35 | **threejs-engineer** | Hdjaudpok | **76/100** | R17 | Full Three.js creative dev workflow — 4-phase methodology, scene spec JSON |
 | 36 | **texture-packing-variant-stripping** | blindfold-lordstable148 | **75/100** | R17 | Deep Unity optimization — channel packing, variant stripping, compression formats |
+| 37 | **mobile-post-processing** | Pre-installed | **78/100** | R18 | Single-pass mobile post-FX for Unity URP — analytic noise-gradient edge glow |
+| 38 | **shader-art-coding-gokayfem** | gokayfem | **76/100** | R18 | Deep procedural GLSL/Shadertoy — formula cookbook, domain-warp FBM, cosine palette |
+| 39 | **shader-fundamentals-harshii0509** | harshii0509 | **69/100** | R18 | Maxime Heckel shader pack — modular 6-skill architecture, WebGL standalone |
+| 40 | **shader-dev-r17** | Pre-installed | **66/100** | R18 | 36-technique GLSL library — in-pixel bloom, ACES tonemap, WebGL2 rules |
+| 41 | **r3f-shaders** | Pre-installed | **66/100** | R18 | React Three Fiber shader integration — shaderMaterial, HMR, Fresnel dissolve |
+| 42 | **ue-material-authoring** | Pre-installed | **65/100** | R18 | UE Material Editor graph — concept map, Three Big Settings, zero HLSL |
+| 43 | **p5js-to-shader-dennoko** | dennoko | **85/100** | R18 | SPECIALIZED — p5.js point cloud to Unity fragment shader, LUT baking + grid partitioning |
 
 ---
 
@@ -534,3 +541,41 @@ Brilliant converter with SkSL restriction awareness. "Change only what Flutter f
 14. **texture-packing-variant-stripping** — Unity optimization audit - 75/100 [NEW]
 15. **godot-shaders** — Godot (authoring) - 78/100
 16. **shader-glsl** — General web GLSL (standalone HTML) - 71/100
+
+### Round 18 Sources
+- Helios agent web search with 10+ queries for NEW shader skills from untested authors
+- 3 new genuine shader writing skills discovered from new authors
+- 4 pre-installed but unranked skills also evaluated
+- New sources: [harshii0509/shader-skill-pack](https://github.com/harshii0509/shader-skill-pack) (6 sub-skills), [gokayfem/shader-skills](https://github.com/gokayfem/shader-skills) (formula cookbook), [dennoko/p5js-to-shader_skill](https://github.com/dennoko/p5js-to-shader_skill) (p5.js converter)
+- Pre-installed unranked: shader-dev-r17, r3f-shaders, ue-material-authoring, mobile-post-processing
+
+**Key finding R18:** Specialist skills outscore generalists. p5js-to-shader-dennoko (85/100) and mobile-post-processing (78/100) excel in narrow lanes because every line serves a specific purpose. The shader-art-coding-gokayfem formula-cookbook is world-class — the closest thing to a shader mathematics textbook in skill form.
+
+**New category: Point Cloud Conversion** — dennoko's LUT baking + grid partitioning pipeline for converting p5.js point animations to Unity fragment shaders is genuinely novel. 10,000 loops → median 11.
+
+**Category map of all 43 skills tested:**
+- **Game Engine (7):** ue-hlsl-materials, shader-programming, godot-shaders, td-glsl+td-glsl-vertex, hou-vex, gamemaker-skills, swiftui-shaders
+- **Web/Creative (10):** awwwards-motion, shader-glsl, web-shaders, web-shaders-agent-kit, shader-artist, particle-system, web-shader-extractor, sprawl, shader-fundamentals-harshii0509, shader-art-coding-gokayfem
+- **Three.js/R3F (3):** threejs-shaders, threejs-engineer, r3f-shaders
+- **ASCII/Dither (2):** ascii-dither-shader, ascii-shader-tsx
+- **Unity URP (9):** urp-hlsl-templates, mobile-shader-optimization, shader-graph-best-practices, unity-shader-dev, water-fluid-shaders, webgl-shader-constraints, texture-packing-variant-stripping, mobile-post-processing
+- **HLSL/Unreal (3):** hlsl-shader-skill, ue-hlsl-materials, ue-material-authoring
+- **Metal/GPU Compute (2):** gpu-forge-metal, swiftui-shaders
+- **Point Cloud Conversion (1):** p5js-to-shader-dennoko
+- **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
+- **Motion/Visual Design (2):** signature-visual, fluke-motion
+- **Toolkit/GLSL Library (3):** devallibus/shaderbase-skills, shader-cache-optimization, shader-dev-r17
+
+**Updated recommendation for a complete shader skill portfolio (R18):**
+1. **ascii-dither-shader** — GPU dithering (GLSL/WGSL, 14 algorithms) - 90/100
+2. **ue-hlsl-materials** — Unreal Engine (authoring) - 89/100
+3. **ascii-shader-tsx** — React/TSX ASCII components (zero-dep) - 89/100
+4. **particle-system** — GPU particles (60k+, curl noise) - 89/100
+5. **p5js-to-shader-dennoko** — p5.js point cloud conversion (SPECIALIZED) - 85/100
+6. **web-shaders-agent-kit** — Full web platform matrix (GLSL/WGSL/TSL) - 87/100
+7. **unity-shader-dev** — Unity URP (116-file reference library) - 85/100
+8. **web-shader-extractor** — Reverse-engineer shaders from URLs - 84/100
+9. **awwwards-motion** — Creative web (GLSL + R3F + post-processing) - 83/100
+10. **devallibus/shaderbase-skills** — Modular GLSL toolkit (8 sub-skills) - 82/100
+11. **mobile-post-processing** — Unity URP mobile post-FX (NEW) - 78/100
+12. **shader-art-coding-gokayfem** — Procedural GLSL/Shadertoy (NEW) - 76/100
