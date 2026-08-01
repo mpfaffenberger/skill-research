@@ -2,11 +2,11 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 15)
+**Date:** 2026-08-01 (updated with Round 16)
 
 ---
 
-## Rankings Summary (Combined — Round 1 + Round 14 + Round 15)
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16)
 
 | Rank | Skill | Source | Total | Round | Verdict |
 |---|---|---|---|---|---|
@@ -34,31 +34,13 @@
 | 22 | **shader-graph-best-practices** | Cyanilux/NiloCat | **46/100** | R14 | Unity Shader Graph node guidance, mobile perf expert, but not code-producing |
 | 23 | **replicate-shader** | otcombo | **42/100** | R14 | Novel shader reverse-engineering from URLs — needs a reference site, not text briefs |
 | 24 | **builtin-to-urp** | geuneda | **42/100** | R14 | Built-in→URP migration specialist — needs source shader file, can't author |
-| 25 | **shadertoy-to-flutter** | skill-marketplace | **38/100** | R14 | Brilliant converter (SkSL restrictions, Flutter specifics), but can't author from scratch |
-
----
-
-## Rankings Summary (Combined — Round 1 + Round 14)
-
-| Rank | Skill | Source | Total | Round | Verdict |
-|---|---|---|---|---|---|
-| 1 | **ue-hlsl-materials** | EzekielNOR | **89/100** | R1 | Deepest shader skill ever seen — linter, safety guards, exact node wiring |
-| 2 | **awwwards-motion** | skill-marketplace | **83/100** | R14 | Encyclopedic creative web reference — noise, particles, FBO, post-processing, Fresnel |
-| 3 | **shader-programming** | gamedev-skills | **80/100** | R1 | Best cross-engine fundamentals, portable GLSL↔HLSL |
-| 4 | **urp-hlsl-templates** | Cyanilux/NiloCat | **78/100** | R14 | Rock-solid URP scaffolding, SRP Batcher, Built-in→URP cheat sheet |
-| 5 | **mobile-shader-optimization** | Cyanilux/NiloCat | **78/100** | R14 | Mobile GPU architecture mastery — TBDR, Mali/Adreno/PowerVR deep dive |
-| 6 | **godot-shaders** | gamedev-skills | **78/100** | R1 | Polished Godot-specific shader skill, both 2D+3D |
-| 7 | **td-glsl** + **td-glsl-vertex** | rheadsh | **75/100** | R1 | Solid TouchDesigner GLSL, TOP+MAT coverage |
-| 8 | **hou-vex** | rheadsh | **72/100** | R1 | Functional VEX for Houdini, SOP+SHOP, performance-aware |
-| 9 | **shader-glsl** | skill-marketplace | **71/100** | R14 | Complete web GLSL with standalone HTML deliverable + seek/freeze harness |
-| 10 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **69/100** | R14 | 5-path classification system, recipe library for common effects |
-| 11 | **web-shaders** | skill-marketplace | **68/100** | R14 | Best platform matrix + pitfall coverage, but asks before writing code |
-| 12 | **shader-artist** | generative-art-pack | **65/100** | R14 | Direct dissolve coverage, GLSL+TSL dual-platform, but brutally brief (728 tokens) |
-| 13 | **shaderbase-skills** | skill-marketplace | **57/100** | R14 | Modular GLSL toolkit — all building blocks present, no composition guide |
-| 14 | **shader-graph-best-practices** | Cyanilux/NiloCat | **46/100** | R14 | Unity Shader Graph node guidance, mobile perf expert, but not code-producing |
-| 15 | **replicate-shader** | otcombo | **42/100** | R14 | Novel shader reverse-engineering from URLs — needs a reference site, not text briefs |
-| 16 | **builtin-to-urp** | geuneda | **42/100** | R14 | Built-in→URP migration specialist — needs source shader file, can't author |
-| 17 | **shadertoy-to-flutter** | skill-marketplace | **38/100** | R14 | Brilliant converter (SkSL restrictions, Flutter specifics), but can't author from scratch |
+| 25 | **shadertoy-to-flutter** | skill-marketplace | **38/100** | R14 | Brilliant converter (SkSL restrictions, Flutter specifics), but cant author from scratch |
+| 26 | **swiftui-shaders** | krispuckett | **81/100** | R16 | 41 Metal fragment shaders + gold-standard AGENTS.md |
+| 27 | **gamemaker-skills** | leihaht | **68/100** | R16 | Solid GameMaker GLSL + GML shader bridge |
+| 28 | **gpu-forge-metal** | izenloading | **54/100** | R16 | Deep Metal compute internals, zero fragment coverage |
+| 29 | **shader-cache-optimization** | dungnotnull | **40/100** | R16 | Framework without implementation |
+| 30 | **signature-visual** | Ryan-yang125 | **30/100** | R16 | Ghost skill — all 25 referenced files missing |
+| 31 | **fluke-motion** | luthfierlmbang | **24/100** | R16 | CSS animation skill, not shader skill |
 
 ---
 
@@ -483,3 +465,22 @@ Brilliant converter with SkSL restriction awareness. "Change only what Flutter f
 - **Toolkit/Library (1):** shaderbase-skills
 
 **Most improved category:** Web/Creative now has 7 skills (up from 4 in R14), led by the new WGSL/WebGPU coverage. ASCII/Dither is an entirely new category with two high-scoring skills.
+
+### Round 16 Sources
+- GitHub web search for "shader skill Swift Metal MSL", "SwiftUI shader skill", "GameMaker GLSL skill", "Metal shader skill"
+- 6 new shader skills discovered and evaluated via sub-agent testing
+- New sources: krispuckett/swiftui-shaders, izenloading/gpu-forge-metal, leihaht/gamemaker-skills,
+  dungnotnull/universal-constructor, Ryan-yang125/skills, luthfierlmbang/fluke-motion
+
+**Key finding R16:** swiftui-shaders (81/100) contains bcs_disintegrate.metal — a 207-line dissolve shader with glowing edges — in its 41-shader library. gpu-forge-metal (54/100) has deep MSL compute knowledge but zero fragment shader guidance. The gap is compute vs fragment — both are valid Metal skills but serve completely different use cases.
+
+**Category map of all 31 skills tested:**
+- **Game Engine (7):** ue-hlsl-materials, shader-programming, godot-shaders, td-glsl+td-glsl-vertex, hou-vex, gamemaker-skills, swiftui-shaders
+- **Web/Creative (7):** awwwards-motion, shader-glsl, web-shaders, web-shaders-agent-kit, shader-artist, particle-system, web-shader-extractor
+- **ASCII/Dither (2):** ascii-dither-shader, ascii-shader-tsx
+- **Unity URP (6):** urp-hlsl-templates, mobile-shader-optimization, shader-graph-best-practices, unity-shader-dev, water-fluid-shaders, webgl-shader-constraints
+- **HLSL/Unreal (2):** hlsl-shader-skill, ue-hlsl-materials
+- **Metal/GPU Compute (2):** gpu-forge-metal, swiftui-shaders
+- **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
+- **Motion/Visual Design (2):** signature-visual, fluke-motion
+- **Toolkit/Optimization (2):** shaderbase-skills, shader-cache-optimization
