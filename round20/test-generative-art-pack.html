@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dissolve Shader — Generative Art Pack Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; overflow: hidden; }
+  canvas { display: block; }
+  #info {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    color: #ff8c42; font: 13px/1.4 monospace; text-align: center;
+    background: rgba(0,0,0,.6); padding: 6px 14px; border-radius: 6px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="info">Dissolve Glow · Torus Knot · noise-based fragment shader</div>
+
+<!-- Three.js r164 + postprocessing from CDN (unpkg) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ── Scene / Camera / Renderer ─────────────────────────────── */
+const scene    = new THREE.Scene();
+const camera   = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+
+/* ── Shader Material ─────────────────────────────────────────
+ *  GLSL fragment shader with:
+ *    – FBM noise-based dissolve mask
+ *    – Orange/yellow edge glow (smoothstep band around threshold)
+ *    – Time-animated dissolve cycling 0→1→0
+ *    – Fresnel rim for extra flair
+ *  Cost note: 4-octave FBM ≈ ~30 noise evals + 4 pow + 1 exp.
+ *  Mobile-friendly; no branching in hot paths. */
+const vertexShader = /* glsl */`
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying vec3 vViewDir;
+
+  void main() {
+    vNormal  = normalize(normalMatrix * normal);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    vViewDir  = normalize(cameraPosition - worldPos.xyz);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const fragmentShader = /* glsl */`
+  precision highp float;
+
+  uniform float uTime;
+  uniform float uDissolve;       // 0 = intact, 1 = gone
+  uniform vec3  uGlowColor;      // edge glow tint
+  uniform float uGlowIntensity;
+  uniform float uGlowWidth;      // band width around threshold
+  uniform vec3  uBaseColor;
+  uniform vec3  uAmbientColor;
+
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying vec3 vViewDir;
+
+  /* ── Hash / Noise ──────────────────────────────────────── */
+  // 3D hash — no branching, no lookup tables
+  vec3 hash3(vec3 p) {
+    p = fract(p * vec3(.1031, .1030, .0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyy);
+  }
+
+  // Smooth 3D value noise
+  float noise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    // Smoothstep interpolation weights (no branching)
+    vec3 u = f * f * (3.0 - 2.0 * f);
+
+    return mix(
+      mix(mix(dot(hash3(i + vec3(0,0,0)), f - vec3(0,0,0)),
+              dot(hash3(i + vec3(1,0,0)), f - vec3(1,0,0)), u.x),
+          mix(dot(hash3(i + vec3(0,1,0)), f - vec3(0,1,0)),
+              dot(hash3(i + vec3(1,1,0)), f - vec3(1,1,0)), u.x), u.y),
+      mix(mix(dot(hash3(i + vec3(0,0,1)), f - vec3(0,0,1)),
+              dot(hash3(i + vec3(1,0,1)), f - vec3(1,0,1)), u.x),
+          mix(dot(hash3(i + vec3(0,1,1)), f - vec3(0,1,1)),
+              dot(hash3(i + vec3(1,1,1)), f - vec3(1,1,1)), u.x), u.y), u.z);
+  }
+
+  // Fractional Brownian Motion (4 octaves)
+  float fbm(vec3 p) {
+    float val = 0.0;
+    float amp = 0.5;
+    float freq = 1.0;
+    // Unrolled loop — compiler sees straight-line code
+    for (int i = 0; i < 4; i++) {
+      val += amp * noise(p * freq);
+      freq *= 2.0;
+      amp  *= 0.5;
+    }
+    return val;
+  }
+
+  /* ── Main ──────────────────────────────────────────────── */
+  void main() {
+    // Slowly undulating noise field — animated time offset
+    float n = fbm(vWorldPos * 1.8 + uTime * 0.25);
+
+    // Dissolve threshold with cyclic animation
+    float threshold = uDissolve;
+    float mask = smoothstep(threshold - uGlowWidth * 0.5,
+                            threshold + uGlowWidth * 0.5,
+                            n);
+
+    // Discard fully dissolved fragments
+    if (mask > 0.98) discard;
+
+    // ── Fresnel rim (Schlick approximation) ────────────────
+    float fresnel = pow(1.0 - max(dot(vViewDir, vNormal), 0.0), 3.5);
+
+    // ── Glow band ──────────────────────────────────────────
+    float glowBand = smoothstep(threshold - uGlowWidth,
+                                threshold,
+                                n)
+                   - smoothstep(threshold,
+                                threshold + uGlowWidth,
+                                n);
+    // Sharpen the glow peak right at the threshold
+    float glowPeak = exp(-abs(n - threshold) * 40.0) * uGlowIntensity;
+
+    // ── Lighting approximation (simple) ────────────────────
+    float diff = max(dot(vNormal, normalize(vec3(1.0, 1.0, 2.0))), 0.0) * 0.6;
+    vec3 lit = uBaseColor * (uAmbientColor + diff);
+
+    // ── Composite: lit surface + glow + fresnel tint ──────
+    vec3 color = mix(lit, uGlowColor, glowBand * 0.7 + glowPeak * 0.5);
+    color += uGlowColor * fresnel * 0.3;
+
+    // Burn effect near edge — darkens before dissolving
+    float burn = smoothstep(threshold - uGlowWidth * 1.5, threshold, n);
+    color = mix(color, vec3(0.05, 0.02, 0.0), burn * 0.3);
+
+    // Fade-out alpha for remaining geometry
+    float alpha = 1.0 - smoothstep(0.0, 0.98, mask);
+
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+const uniforms = {
+  uTime:        { value: 0 },
+  uDissolve:    { value: 0.0 },
+  uGlowColor:   { value: new THREE.Color(1.0, 0.55, 0.1) },
+  uGlowIntensity: { value: 2.5 },
+  uGlowWidth:   { value: 0.08 },
+  uBaseColor:   { value: new THREE.Color(0.12, 0.08, 0.18) },
+  uAmbientColor:{ value: new THREE.Color(0.08, 0.05, 0.10) },
+};
+
+const material = new THREE.ShaderMaterial({
+  vertexShader,
+  fragmentShader,
+  uniforms,
+  transparent: true,
+  side: THREE.DoubleSide,
+  depthWrite: true,
+});
+
+/* ── Geometry ───────────────────────────────────────────────── */
+const geometry = new THREE.TorusKnotGeometry(3.5, 0.8, 256, 48);
+const mesh = new THREE.Mesh(geometry, material);
+scene.add(mesh);
+
+/* ── Bloom post-processing ────────────────────────────────────
+ *  UnrealBloomPass creates the glow accumulation around
+ *  bright pixels (our orange edge glow). */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight),
+  1.4,   // strength
+  0.6,   // radius
+  0.15   // threshold — lower = more bloom
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+/* ── Animation Loop ─────────────────────────────────────────── */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const elapsed = clock.getElapsedTime();
+  uniforms.uTime.value = elapsed;
+
+  // Cyclic dissolve: 0 → 0.7 → 0 over ~6 seconds
+  uniforms.uDissolve.value =
+    0.35 + 0.35 * Math.sin(elapsed * Math.PI / 3.0);
+
+  // Gentle rotation
+  mesh.rotation.y = elapsed * 0.2;
+  mesh.rotation.x = Math.sin(elapsed * 0.15) * 0.3;
+
+  controls.update();
+  composer.render();
+}
+animate();
+
+/* ── Resize ─────────────────────────────────────────────────── */
+window.addEventListener('resize', () => {
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  composer.setSize(w, h);
+});
+</script>
+</body>
+</html>
