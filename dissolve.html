@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinematic Dissolve — Melting Glow Shader</title>
+<style>
+  *{margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  canvas{display:block}
+  #info{position:absolute;bottom:12px;left:12px;color:#555;font:12px monospace;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="info">dissolve.html · ?t=N to freeze</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+/* ═══════════════════════════════════════════════════════════
+   UNIFORMS
+   ═══════════════════════════════════════════════════════════ */
+const uniforms = {
+  u_time:     { value: 0 },
+  u_progress: { value: 0 },
+};
+
+/* ═══════════════════════════════════════════════════════════
+   VERTEX SHADER — clip-space quad + vertex displacement
+   ═══════════════════════════════════════════════════════════ */
+const vertexShader = `
+  precision highp float;
+
+  uniform float u_time;
+  uniform float u_progress;
+
+  // Three.js auto-injects: in vec3 position, in vec2 uv
+  out vec2 vUv;
+
+  float hash(vec2 p){
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  float noise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x),
+               mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+  }
+
+  void main(){
+    vUv = uv;
+    vec2 pos = position.xy;
+
+    // Melting vertex displacement
+    float n  = noise(pos * 2.0 + u_time * 0.3);
+    float n2 = noise(pos * 4.0 - u_time * 0.15);
+    float dx = (n - 0.5) * 0.06 * u_progress;
+    float dy = n2 * 0.08 * u_progress
+               + sin(pos.x * 6.0 + u_time * 2.0) * 0.02 * u_progress;
+
+    gl_Position = vec4(pos + vec2(dx, dy), 0.0, 1.0);
+  }
+`;
+
+/* ═══════════════════════════════════════════════════════════
+   FRAGMENT SHADER — noise dissolve + glowing orange/white edge
+   ═══════════════════════════════════════════════════════════ */
+const fragmentShader = `
+  precision highp float;
+
+  uniform float u_time;
+  uniform float u_progress;
+
+  in  vec2 vUv;
+  out vec4 fragColor;
+
+  float hash(vec2 p){
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  float noise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x),
+               mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+  }
+  float fbm(vec2 p){
+    float v = 0.0, a = 0.5;
+    for(int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.0; a *= 0.5; }
+    return v;
+  }
+
+  void main(){
+    vec2 uv = vUv;
+
+    // ── Dissolve noise: domain-warped fbm for organic front ──
+    vec2 q = vec2(
+      fbm(uv * 6.0 + u_time * 0.25),
+      fbm(uv * 6.0 + vec2(5.2, 1.3) + u_time * 0.18)
+    );
+    float n = fbm(uv * 6.0 + 4.0 * q + u_time * 0.12);
+
+    // Dissolve mask: 1 = surface present, 0 = gone
+    float mask = smoothstep(u_progress - 0.06, u_progress + 0.03, n);
+
+    // ── Glow at the dissolve front ──
+    float frontDist = n - u_progress;
+    float glowSharp = exp(-abs(frontDist) * 20.0);
+    float glowSoft  = exp(-abs(frontDist) * 6.0);
+    float fadeBehind = 1.0 - smoothstep(0.02, 0.25, frontDist);
+    float glow = (glowSharp * 0.6 + glowSoft * 0.4) * fadeBehind;
+
+    // Glow color: deep orange → white-hot
+    vec3 glowColor;
+    glowColor.r = 1.0;
+    glowColor.g = mix(0.25, 1.0, smoothstep(0.0, 0.6, glow));
+    glowColor.b = mix(0.05, 0.85, pow(glow, 2.5));
+
+    // ── Surface material ──
+    float detail = fbm(uv * 5.0 + vec2(u_time * 0.06));
+    vec3 surfaceCol = mix(vec3(0.12, 0.10, 0.14), vec3(0.30, 0.22, 0.18), detail);
+
+    // ── Ember particles ──
+    float emberNoise = noise(uv * 60.0 + u_time * 1.5);
+    float embers = step(0.94, emberNoise) * glowSharp * 2.0;
+
+    // ── Compose ──
+    vec3 bg = vec3(0.02, 0.02, 0.05);
+    vec3 col = mix(bg, surfaceCol, mask);
+    col += glowColor * glow * 3.0;
+    col += vec3(1.0, 0.95, 0.85) * embers;
+
+    // ── Cinematic vignette ──
+    vec2 vc = abs(uv - 0.5);
+    float vig = 1.0 - dot(vc, vc * vec2(1.5, 1.2));
+    vig = clamp(vig, 0.2, 1.0);
+    col *= vig;
+
+    // Gamma correction
+    col = pow(clamp(col, 0.0, 10.0), vec3(1.0 / 2.2));
+
+    fragColor = vec4(col, 1.0);
+  }
+`;
+
+/* ═══════════════════════════════════════════════════════════
+   THREE.JS SETUP — clip-space quad (per skill spec)
+   ═══════════════════════════════════════════════════════════ */
+const geometry = new THREE.PlaneGeometry(2, 2, 128, 128);
+const material = new THREE.ShaderMaterial({
+  glslVersion: THREE.GLSL3,
+  uniforms,
+  vertexShader,
+  fragmentShader,
+});
+
+const scene  = new THREE.Scene();
+const camera = new THREE.Camera();
+const mesh   = new THREE.Mesh(geometry, material);
+scene.add(mesh);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 1);
+document.body.appendChild(renderer.domElement);
+
+/* ═══════════════════════════════════════════════════════════
+   SEEK / FREEZE HARNESS  (?t=N)
+   ═══════════════════════════════════════════════════════════ */
+const paramT = new URLSearchParams(location.search).get("t");
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SPEED   = reduced ? 0.15 : 1.0;
+const totalDuration = 8;
+
+function frame(time) {
+  uniforms.u_time.value     = time;
+  uniforms.u_progress.value = Math.min(time / totalDuration, 1.0);
+  renderer.render(scene, camera);
+}
+
+if (paramT !== null) {
+  frame(parseFloat(paramT));
+  window.__ready = true;
+} else {
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const elapsed = clock.getElapsedTime() * SPEED;
+    const t = elapsed % (totalDuration + 3);
+    frame(t < totalDuration ? t : totalDuration);
+  });
+}
+
+addEventListener("resize", () => {
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+</script>
+</body>
+</html>
+
+<!--
+  ╔═══════════════════════════════════════════════════════════╗
+  ║  VERIFICATION CHECKLIST                                  ║
+  ╠═══════════════════════════════════════════════════════════╣
+  ║  1. Canvas renders non-black — no GLSL compile errors    ║
+  ║  2. ?t=0    → solid surface, no glow yet                 ║
+  ║  3. ?t=4.0  → mid-dissolve, bright orange/white front    ║
+  ║  4. ?t=8.0  → fully dissolved, warm ember afterglow      ║
+  ║  5. Deterministic: same ?t=N → identical pixels          ║
+  ║  6. Vertex displacement visible (melting warp)           ║
+  ║  7. prefers-reduced-motion → frozen/slowed animation     ║
+  ║  8. No CDN 404s, no NaN blowout, no banding              ║
+  ╚═══════════════════════════════════════════════════════════╝
+-->

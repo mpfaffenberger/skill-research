@@ -1,0 +1,258 @@
+====================================================================
+  UE5 DISSOLVE SHADER WITH GLOWING EDGE — Material Custom HLSL
+  Two Custom Nodes + Node Wiring Guide
+  Author: Biscuit  (code-puppy)
+====================================================================
+
+This shader produces a procedural FBM-noise dissolve with a rich
+multi-layered glow edge (white → orange → red). It uses two Custom
+nodes so the mask can be reused for Opacity, Emissive, and Color.
+
+
+====================================================================
+  CUSTOM NODE 1: "DissolveFBMMask"
+  Purpose: Compute the FBM noise dissolve mask (0..1)
+====================================================================
+
+--- Pin Configuration ---
+  Input Pins:
+    UV           → float2  (connect from UV node, typically Texture Coordinate 0)
+    Time         → float   (connect from a Time node * ScalarParameter for speed control)
+    Dissolve     → float   (ScalarParameter: 0 = fully intact, 1 = fully dissolved)
+    NoiseScale   → float   (ScalarParameter: controls noise frequency, ~3.0-8.0)
+    NoiseOctaves → float   (ScalarParameter: 3-6 recommended, higher = more detail)
+
+  Output Pin:
+    Result       → float   (the dissolve mask, 0 = dissolved, 1 = intact)
+
+--- Code (paste into Custom node) ---
+
+float Hash11(float n) {
+    return frac(sin(n) * 43758.5453123);
+}
+
+float Hash21(float2 p) {
+    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123);
+}
+
+float ValueNoise(float2 p) {
+    float2 ip = floor(p);
+    float2 fp = frac(p);
+    float2 u = fp * fp * (3.0 - 2.0 * fp);
+
+    float a = Hash21(ip);
+    float b = Hash21(ip + float2(1.0, 0.0));
+    float c = Hash21(ip + float2(0.0, 1.0));
+    float d = Hash21(ip + float2(1.0, 1.0));
+
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+float FBM(float2 uv, float scale, float octaves, float time) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    float frequency = scale;
+    float timeRamp = 0.0;
+
+    for (int i = 0; i < 8; i++) {
+        if (float(i) >= octaves) break;
+
+        value += amplitude * ValueNoise(uv * frequency + timeRamp);
+
+        timeRamp += 1.7 + float(i) * 0.3;  // offset per octave prevents repetition
+        amplitude *= 0.5;
+        frequency *= 2.0;
+    }
+
+    return value;
+}
+
+float noise = FBM(UV, NoiseScale, NoiseOctaves, Time);
+
+// Animate the noise so it evolves over time (slow, organic drift)
+float animated = noise * (1.0 - 0.15 * sin(Time * 0.3));
+
+// Dissolve mask: 1.0 = intact, 0.0 = dissolved
+// As Dissolve goes 0→1, the threshold sweeps through the noise
+return smoothstep(Dissolve - 0.05, Dissolve + 0.05, animated);
+
+
+====================================================================
+  CUSTOM NODE 2: "DissolveGlow"
+  Purpose: Multi-layered glow color at the dissolve front edge
+====================================================================
+
+--- Pin Configuration ---
+  Input Pins:
+    Mask     → float   (connect from DissolveFBMMask node's output)
+    EdgeWidth→ float   (ScalarParameter: ~0.08-0.20, controls glow spread)
+
+  Output Pin:
+    Result   → float3  (glow color, wire to Emissive Color)
+
+--- Code (paste into Custom node) ---
+
+// How wide is the edge transition zone?
+float edge = EdgeWidth;
+
+// White-hot core at the immediate dissolve front
+float white = smoothstep(Mask - edge * 0.3, Mask + edge * 0.3, 0.55);
+
+// Orange band just behind the white
+float orange = smoothstep(Mask - edge * 0.5, Mask + edge * 0.5, 0.5);
+
+// Deep red tail further back
+float red = smoothstep(Mask - edge * 0.8, Mask + edge * 0.8, 0.45);
+
+// Build each color layer
+float3 whiteColor  = float3(1.00, 0.98, 0.96) * white * white;      // punchy white
+float3 orangeColor = float3(1.00, 0.55, 0.10) * orange * orange;     // warm orange
+float3 redColor    = float3(0.85, 0.08, 0.02) * red * red;           // deep ember
+
+// Additive blend the layers (screen-like glow)
+float3 glow = whiteColor + orangeColor + redColor;
+
+// Intensify slightly for visual pop
+glow *= 1.5;
+
+// Subtle pulse for extra life
+glow *= 1.0 + 0.15 * sin(Parameters.Time * 2.0);
+
+return glow;
+
+
+====================================================================
+  UE5 MATERIAL SETUP — Node Wiring Guide
+====================================================================
+
+  1. CREATE THE MATERIAL
+  ──────────────────────
+     Content Browser → Right Click → Material → Name it (e.g. M_Dissolve)
+     Open it in the Material Editor.
+
+  2. ADD SCALAR PARAMETERS
+  ────────────────────────
+     Right-click in the graph, create these Scalar Parameters:
+       - "Dissolve"      (default: 0.0)
+       - "NoiseScale"    (default: 5.0)
+       - "NoiseOctaves"  (default: 5.0)
+       - "EdgeWidth"     (default: 0.12)
+       - "DissolveSpeed" (default: 0.3)
+
+  3. BUILD THE TIME INPUT
+  ───────────────────────
+     Time node → Multiply → DissolveSpeed → output = "Time" feed
+     (This gives you control over dissolve animation speed.)
+
+  4. CUSTOM NODE 1 — DissolveFBMMask
+  ───────────────────────────────────
+     Add a Custom node. Paste the Node 1 code above.
+     Wire its input pins:
+       UV           ← Texture Coordinate (UV 0)
+       Time         ← (Time * DissolveSpeed) output from step 3
+       Dissolve     ← ScalarParameter "Dissolve"
+       NoiseScale   ← ScalarParameter "NoiseScale"
+       NoiseOctaves ← ScalarParameter "NoiseOctaves"
+
+     The output is a float mask (0..1).
+
+  5. CUSTOM NODE 2 — DissolveGlow
+  ────────────────────────────────
+     Add another Custom node. Paste the Node 2 code above.
+     Wire its input pins:
+       Mask        ← output from DissolveFBMMask
+       EdgeWidth   ← ScalarParameter "EdgeWidth"
+
+  6. WIRE TO MATERIAL OUTPUT
+  ──────────────────────────
+     In the Material graph:
+
+     Opacity:
+       DissolveFBMMask output  →  Material Output: Opacity
+
+     Emissive Color:
+       DissolveGlow output  →  Material Output: Emissive Color
+
+     Base Color (optional — darkens the burned-away areas):
+       DissolveFBMMask  →  Multiply  →  your texture/base color
+       OR: Use a lerp to blend between your base color and black
+       based on the mask.
+
+     Opacity Mask (if using Masked blend mode instead of Translucent):
+       DissolveFBMMask  →  Greater Than  →  Threshold 0.5
+
+  7. MATERIAL BLEND MODE
+  ──────────────────────
+     For the glow to look right, set Material Blending to:
+       - "Translucent" — if you want the dissolve to be alpha-blended
+         (most visually impressive, but no depth sorting in some cases)
+       - "Masked" — if you need depth-correct rendering
+         (use Opacity Mask wired from step 6)
+       - "Additive" — for pure glow effects without the solid body
+
+     RECOMMENDED: Translucent for the full dissolve + glow effect.
+
+  8. MATERIAL DOMAIN
+  ──────────────────
+     Material Domain: Surface (default)
+     Shading Model: Unlit (recommended, since we control the glow)
+     OR: Lit (if you want the intact parts to receive lighting)
+
+  9. ANIMATE THE DISSOLVE
+  ────────────────────────
+     In the Level, select your actor → Details → Materials
+     Click the material instance to open it.
+     Add a Float Channel for "Dissolve" (0.0 → 1.0 over time).
+     You can also animate it with:
+       - Sequencer curves
+       - Blueprint SetScalarParameterNamed
+       - Timeline node → Set Material Scalar Parameter
+
+  10. INSTANCED MATERIAL (RECOMMENDED)
+      ─────────────────────────────────
+      Right-click the material → Create Material Instance
+      Use the instance for runtime parameter changes.
+      This avoids recompiling shaders per-frame.
+
+
+====================================================================
+  PRO TIPS & TROUBLESHOOTING
+====================================================================
+
+  BLACK OUTPUT?
+  - Make sure your Custom node Output Pin types match exactly:
+    Node 1 = float, Node 2 = float3
+  - Check that Material Blending is not "Opaque" (dissolve needs
+    transparency support).
+  - In UE5, the Default Precision may be "half" which can cause
+    precision loss in the FBM loops. If you see banding, change
+    the material's "Default Precision" to "Float" (top bar of
+    Material Editor).
+
+  GLOW TOO WEAK?
+  - Increase EdgeWidth (try 0.15-0.25)
+  - Increase the multiplier in Node 2 (change 1.5 to 2.0 or higher)
+  - Add a Post Process volume with slight Bloom for extra juice
+
+  PERFORMANCE:
+  - NoiseOctaves of 5-6 is a good balance. Each octave adds a loop
+    iteration with trig math. 8+ octaves can be expensive.
+  - The loop uses a bounded [loop] hint internally via the break
+    condition, which UE's shader compiler handles reasonably well.
+  - For mobile, reduce octaves to 3-4 and consider baking the
+    dissolve pattern to a texture instead.
+
+  NANITE COMPATIBILITY:
+  - This shader should work on Nanite meshes, but heavy FBM
+    computation counts against the material complexity budget.
+  - If Nanite falls back, reduce NoiseOctaves or simplify the FBM.
+
+  COOL VARIATIONS:
+  - Connect World Position (instead of UV) to the noise input for
+    screen-space-stable dissolve on animated/deforming meshes
+  - Multiply UV by a tiling parameter to control pattern scale
+  - Add a second, offset FBM call to create a secondary burn layer
+  - Use the mask to drive displacement for bubbly edge effects
+    (requires World Position Offset, limited on Nanite)
+
+====================================================================

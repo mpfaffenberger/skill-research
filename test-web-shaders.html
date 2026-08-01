@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dissolve Shader — Glowing Edge</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #000; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    color: #888; font: 13px/1.4 monospace; text-align: center;
+    pointer-events: none; user-select: none;
+  }
+</style>
+</head>
+<body>
+<div id="info">FBM Dissolve · Glowing Rim · Three.js ShaderMaterial</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- VERTEX SHADER                                               -->
+<!-- ShaderMaterial injects position, uv, normal, modelViewMatrix, -->
+<!-- projectionMatrix — don't redeclare them.                   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script id="vert" type="x-shader/x-vertex">
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+
+  void main() {
+    vUv   = uv;
+    vNormal = normalMatrix * normal;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = mv.xyz;
+    gl_Position = projectionMatrix * mv;
+  }
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- FRAGMENT SHADER — FBM dissolve + multi-layer glow rim      -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script id="frag" type="x-shader/x-fragment">
+  precision highp float;
+
+  uniform float uTime;
+  uniform vec2  uResolution;
+
+  varying vec2  vUv;
+  varying vec3  vNormal;
+  varying vec3  vViewPos;
+
+  /* ── Simplex-ish hash → noise → FBM ────────────────────── */
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec4 mod289(vec4 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+  vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
+
+  float snoise(vec3 v) {
+    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+
+    vec3 g  = step(x0.yzx, x0.xyz);
+    vec3 l  = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+
+    i = mod289(i);
+    vec4 p = permute(permute(permute(
+             i.z + vec4(0.0, i1.z, i2.z, 1.0))
+           + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+           + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+
+    float n_ = 0.142857142857;
+    vec3 ns  = n_ * D.wyz - D.xzx;
+    vec4 j   = p - 49.0 * floor(p * ns.z * ns.z);
+
+    vec4 x_  = floor(j * ns.z);
+    vec4 y_  = floor(j - 7.0 * x_);
+
+    vec4 x   = x_ * ns.x + ns.yyyy;
+    vec4 y   = y_ * ns.x + ns.yyyy;
+    vec4 h   = 1.0 - abs(x) - abs(y);
+
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+    p0 *= norm.x;  p1 *= norm.y;  p2 *= norm.z;  p3 *= norm.w;
+
+    vec4 m = max(0.6 - vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m*m, vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+  }
+
+  /* 3-octave FBM */
+  float fbm(vec3 p) {
+    float f  = 0.5000 * snoise(p);
+    f += 0.2500 * snoise(2.0 * p);
+    f += 0.1250 * snoise(4.0 * p);
+    return f;
+  }
+
+  void main() {
+    /* ── Dissolve threshold driven by time ────────────────── */
+    // Loop every ~7 seconds for a nice slow cycle
+    float cycle = fract(uTime / 7.0);
+
+    // Slowly moving noise field — use UV + slight z offset for 3D feel
+    vec3 noisePos = vec3(vUv * 3.0, uTime * 0.15);
+    float noiseVal = fbm(noisePos);
+
+    // Threshold: noise above this survives
+    float threshold = 0.05 + 0.55 * cycle;
+    float dissolve = smoothstep(threshold - 0.02, threshold + 0.02, noiseVal);
+
+    /* ── Glow rim layers ─────────────────────────────────── */
+    // Edge width in UV space
+    float edgeWidth = 0.06;
+
+    // Layer 1: bright white core (tightest)
+    float whiteGlow = smoothstep(threshold - 0.01, threshold + edgeWidth * 0.5, noiseVal);
+
+    // Layer 2: orange mid
+    float orangeGlow = smoothstep(threshold - edgeWidth * 0.3, threshold + edgeWidth * 1.5, noiseVal);
+
+    // Layer 3: red outer
+    float redGlow = smoothstep(threshold - edgeWidth * 0.8, threshold + edgeWidth * 3.0, noiseVal);
+
+    // Convert to alpha (0 = fully transparent, 1 = visible)
+    float coreAlpha = step(threshold, noiseVal);
+    float glowAlpha = max(whiteGlow, max(orangeGlow, redGlow));
+
+    /* ── Surface colour (nice deep blue-purple) ──────────── */
+    vec3 baseColor = vec3(0.08, 0.12, 0.35);
+    vec3 litColor  = mix(baseColor, vec3(0.25, 0.35, 0.70), vUv.y);
+
+    // Simple directional lighting
+    vec3 lightDir = normalize(vec3(0.5, 1.0, 0.8));
+    vec3 n        = normalize(vNormal);
+    float diff    = max(dot(n, lightDir), 0.0);
+    vec3 surface  = litColor * (0.35 + 0.65 * diff);
+
+    /* ── Glow colours ────────────────────────────────────── */
+    vec3 whiteCol  = vec3(1.0, 0.97, 0.92);
+    vec3 orangeCol = vec3(1.0, 0.55, 0.05);
+    vec3 redCol    = vec3(0.85, 0.08, 0.02);
+
+    // Blend glow layers
+    vec3 glow = mix(redCol,    orangeCol, smoothstep(0.0, 1.0, orangeGlow));
+    glow      = mix(glow,      whiteCol,  smoothstep(0.0, 1.0, whiteGlow));
+
+    // Compute final alpha
+    float finalAlpha = mix(glowAlpha * 0.95, 1.0, coreAlpha);
+
+    // Background (dark)
+    vec3 bg = vec3(0.015, 0.015, 0.03);
+
+    // Composite
+    vec3 outColor = mix(bg, surface, coreAlpha);
+    outColor      = mix(outColor, glow, glowAlpha * (1.0 - coreAlpha) * 1.8);
+
+    gl_FragColor = vec4(outColor, finalAlpha);
+  }
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT — Three.js scene setup                         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script type="module">
+  import * as THREE from 'three';
+
+  /* ── Scene, camera, renderer ─────────────────────────── */
+  const scene    = new THREE.Scene();
+  scene.background = new THREE.Color(0x040410);
+
+  const camera   = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 3.2);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+
+  /* ── ShaderMaterial ──────────────────────────────────── */
+  // Three.js injects: position, uv, normal, modelMatrix,
+  // modelViewMatrix, projectionMatrix, viewMatrix, normalMatrix.
+  // We only declare what we add: uTime, uResolution.
+  const uniforms = {
+    uTime:       { value: 0 },
+    uResolution: { value: new THREE.Vector2(innerWidth, innerHeight) },
+  };
+
+  const shaderMaterial = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader:   document.getElementById('vert').textContent,
+    fragmentShader: document.getElementById('frag').textContent,
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
+
+  /* ── Geometry — a slightly bent plane for depth ──────── */
+  const geo = new THREE.PlaneGeometry(4.5, 3.0, 80, 80);
+  // Curve it a touch so the lighting pops
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setZ(i, -0.08 * (x*x + y*y));
+  }
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geo, shaderMaterial);
+  scene.add(mesh);
+
+  /* ── Ambient particles (optional sparkle) ────────────── */
+  const particleCount = 200;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(particleCount * 3);
+  for (let i = 0; i < particleCount; i++) {
+    pPos[i*3]   = (Math.random() - 0.5) * 8;
+    pPos[i*3+1] = (Math.random() - 0.5) * 5;
+    pPos[i*3+2] = (Math.random() - 0.5) * 4 - 1;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({
+    color: 0x6677aa, size: 0.02, transparent: true, opacity: 0.4,
+  });
+  scene.add(new THREE.Points(pGeo, pMat));
+
+  /* ── Resize handler ──────────────────────────────────── */
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    uniforms.uResolution.value.set(innerWidth, innerHeight);
+  });
+
+  /* ── Render loop ─────────────────────────────────────── */
+  const clock = new THREE.Clock();
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    uniforms.uTime.value = clock.getElapsedTime();
+
+    // Gentle camera sway
+    camera.position.x = Math.sin(clock.elapsedTime * 0.15) * 0.3;
+    camera.position.y = Math.cos(clock.elapsedTime * 0.1) * 0.15;
+    camera.lookAt(0, 0, 0);
+
+    renderer.render(scene, camera);
+  })();
+</script>
+</body>
+</html>

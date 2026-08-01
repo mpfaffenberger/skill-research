@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinematic Dissolve Shader</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------ */
+/*  VERTEX SHADER — 3D mesh with noise-driven vertex displacement     */
+/* ------------------------------------------------------------------ */
+const vertexShader = /* glsl */`
+uniform float u_time;
+uniform float u_progress;
+
+varying vec2  vUv;
+varying vec3  vNormal;
+varying vec3  vWorldPos;
+
+// ---- Hash + Value Noise (from skill reference) ----
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i),               hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p *= 2.0;
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vUv     = uv;
+  vNormal = normalMatrix * normal;
+
+  // Vertex displacement: noise-driven warping, stronger at the dissolve front
+  vec2 noiseCoord = position.xz * 3.0 + u_time * 0.4;
+  float dispAmount = (fbm(noiseCoord) - 0.5) * 0.6;
+  vec3 displacedPos = position + normal * dispAmount;
+
+  // Extra ripple near dissolve front
+  float frontIntensity = exp(-pow((u_progress - fbm(position.xz * 5.0 + 10.0)) * 4.0, 2.0));
+  displacedPos += normal * frontIntensity * 0.3 * sin(u_time * 3.0 + position.y * 8.0);
+
+  vWorldPos = (modelMatrix * vec4(displacedPos, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(displacedPos, 1.0);
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  FRAGMENT SHADER — Dissolve, glow, embers all in one pass          */
+/* ------------------------------------------------------------------ */
+const fragmentShader = /* glsl */`
+precision highp float;
+
+uniform float u_time;
+uniform float u_progress;   // 0 → 1 dissolve progress
+uniform vec2  u_resolution;
+uniform vec3  u_cameraPos;
+
+varying vec2  vUv;
+varying vec3  vNormal;
+varying vec3  vWorldPos;
+
+// ---- Hash + Value Noise (same as vertex) ----
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float hash3(vec3 p) {
+  return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i),               hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p *= 2.0;
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  // ---- Lighting ----
+  vec3 lightDir  = normalize(vec3(1.0, 2.0, 1.5));
+  vec3 viewDir   = normalize(u_cameraPos - vWorldPos);
+  vec3 norm      = normalize(vNormal);
+  float diff     = max(dot(norm, lightDir), 0.0);
+  float fresnel  = pow(1.0 - max(dot(viewDir, norm), 0.0), 3.0);
+
+  // Base material colour
+  vec3 baseColor = vec3(0.15, 0.12, 0.10);
+  vec3 ambient   = vec3(0.06, 0.05, 0.04);
+  vec3 lit       = baseColor * (ambient + diff * 0.7);
+
+  // ---- Dissolve: noise-based thresholding (from skill reference) ----
+  // Multi-octave noise for organic dissolve pattern
+  float n1 = fbm(vUv * 12.0 + u_time * 0.08);
+  float n2 = fbm(vWorldPos.xz * 6.0 + u_time * 0.15);
+  float dissolveNoise = mix(n1, n2, 0.5);
+
+  // Threshold: pixels below the threshold dissolve away
+  float px = fwidth(dissolveNoise);            // anti-alias width (skill reference)
+  float dissolve = smoothstep(u_progress - px, u_progress + px * 0.5, dissolveNoise);
+
+  // ---- Glow: brightest at the dissolve front ----
+  // The "front" is where dissolveNoise ≈ u_progress
+  float frontDist = abs(dissolveNoise - u_progress);
+  float glowWidth = 0.12;
+  float glow = exp(-pow(frontDist / glowWidth, 2.0));
+
+  // Multi-layer glow for richness
+  float glowTight  = exp(-pow(frontDist / (glowWidth * 0.4), 2.0));
+  float glowWide   = exp(-pow(frontDist / (glowWidth * 2.0), 1.5));
+
+  // Color the glow: white-hot at center, orange at edges
+  vec3 glowWhite  = vec3(1.0, 0.95, 0.90);
+  vec3 glowOrange = vec3(1.0, 0.45, 0.05);
+  vec3 glowRed    = vec3(0.9, 0.15, 0.0);
+
+  vec3 glowColor = mix(glowWhite, glowOrange, smoothstep(0.0, 0.06, frontDist));
+  glowColor      = mix(glowColor, glowRed, smoothstep(0.04, 0.12, frontDist));
+
+  vec3 glowFinal = glowColor * (glow * 0.6 + glowTight * 0.5 + glowWide * 0.3);
+
+  // Only glow where we're at the edge of the dissolve
+  float glowMask = 1.0 - dissolve;            // visible on the "leaving" side
+  glowMask       *= (1.0 - smoothstep(0.0, 0.15, frontDist - glowWidth * 2.5));
+
+  // ---- Ember particles ----
+  vec3 emberCol = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i);
+    // Seed each particle stream
+    vec2 seed = vec2(hash(vec2(fi, 0.0)), hash(vec2(fi, 1.0))) * 10.0;
+    // Rising motion
+    vec2 emberUv = vUv * 25.0 - seed - vec2(u_time * (0.3 + fi * 0.05), u_time * (1.0 + fi * 0.15));
+    float emberNoise = fbm(emberUv * 0.8);
+    float ember = smoothstep(0.65, 0.7, emberNoise);
+
+    // Twinkle
+    float twinkle = hash(vec2(floor(u_time * 4.0 + fi * 7.0), fi));
+    ember *= 0.5 + twinkle * 0.5;
+
+    // Only show where the mesh has dissolved
+    ember *= dissolve;
+    ember = pow(ember, 3.0);
+
+    vec3 emberColor = mix(glowOrange, glowWhite, twinkle);
+    emberCol += ember * emberColor * 0.8;
+  }
+
+  // ---- Additional ember burst at the dissolve front ----
+  float frontEmber = glow * 0.5;
+  vec2 pe = vUv * 40.0 + u_time * 0.5;
+  float peNoise = hash3(vec3(pe, floor(u_time * 2.0)));
+  frontEmber *= step(0.72, peNoise);
+  emberCol += frontEmber * glowWhite * 1.2;
+
+  // ---- Compose ----
+  vec3 finalColor = lit;
+
+  // Add glow on the dissolve front
+  finalColor += glowFinal * glowMask;
+
+  // Add embers where the mesh has dissolved
+  finalColor += emberCol;
+
+  // Fade out the visible surface near the front
+  float surfaceFade = 1.0 - glow * 0.3;
+  finalColor *= surfaceFade;
+
+  // Alpha: dissolve away
+  float alpha = 1.0 - dissolve;
+
+  // Anti-aliased edge
+  float edgePx = fwidth(alpha);
+  alpha = smoothstep(u_progress - edgePx * 2.0, u_progress + edgePx * 0.5, dissolveNoise);
+
+  gl_FragColor = vec4(finalColor, alpha);
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  POST-PROCESS SHADER — Bloom-like glow pass on top of the scene    */
+/* ------------------------------------------------------------------ */
+const postVertexShader = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position, 1.0);
+}
+`;
+
+const postFragmentShader = /* glsl */`
+precision highp float;
+
+uniform float u_time;
+uniform float u_progress;
+uniform vec2  u_resolution;
+uniform sampler2D u_scene;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i),               hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  vec3 col = texture2D(u_scene, uv).rgb;
+
+  // Simple bloom: sample neighbours and blur the bright parts
+  vec2 px = 1.0 / u_resolution.xy;
+  float brightness = dot(col, vec3(0.299, 0.587, 0.114));
+
+  vec3 bloom = vec3(0.0);
+  for (int x = -2; x <= 2; x++) {
+    for (int y = -2; y <= 2; y++) {
+      vec2 offset = vec2(float(x), float(y)) * px * 2.0;
+      vec3 s = texture2D(u_scene, uv + offset).rgb;
+      bloom += s;
+    }
+  }
+  bloom /= 25.0;
+
+  // Only add bloom to bright areas
+  bloom *= smoothstep(0.3, 0.8, brightness);
+  col += bloom * 0.6;
+
+  // Vignette for cinematic feel
+  vec2 q = uv * (1.0 - uv.yx);
+  float vig = pow(q.x * q.y * 20.0, 0.15);
+  col *= vig;
+
+  // Subtle film grain
+  float grain = noise(uv * u_resolution.xy + u_time * 100.0) * 0.04;
+  col += grain - 0.02;
+
+  // Tone mapping
+  col = col / (1.0 + col);
+  col = pow(col, vec3(0.95));  // slight warmth
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  THREE.JS WIRING — following skill's output contract exactly       */
+/* ------------------------------------------------------------------ */
+
+// Scene with a 3D torus knot to dissolve
+const scene    = new THREE.Scene();
+const camera   = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1.5, 4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 1.0);
+document.body.appendChild(renderer.domElement);
+
+// ---- Mesh geometry ----
+const geometry = new THREE.TorusKnotGeometry(1.0, 0.35, 128, 32, 2, 3);
+
+// ---- Main shader material ----
+const uniforms = {
+  u_time:      { value: 0 },
+  u_progress:  { value: 0 },
+  u_resolution:{ value: new THREE.Vector2(innerWidth, innerHeight) },
+  u_cameraPos: { value: camera.position },
+};
+
+const material = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader,
+  fragmentShader,
+  transparent: true,
+  side: THREE.DoubleSide,
+  depthWrite: true,
+});
+
+const mesh = new THREE.Mesh(geometry, material);
+scene.add(mesh);
+
+// ---- Post-processing via render target + fullscreen quad ----
+const renderTarget = new THREE.WebGLRenderTarget(innerWidth, innerHeight);
+
+const postUniforms = {
+  u_time:      { value: 0 },
+  u_progress:  { value: 0 },
+  u_resolution:{ value: new THREE.Vector2(innerWidth, innerHeight) },
+  u_scene:     { value: renderTarget.texture },
+};
+
+const postMaterial = new THREE.ShaderMaterial({
+  uniforms: postUniforms,
+  vertexShader: postVertexShader,
+  fragmentShader: postFragmentShader,
+});
+
+const postScene  = new THREE.Scene();
+const postCamera = new THREE.Camera();
+const postMesh   = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial);
+postScene.add(postMesh);
+
+// ---- prefers-reduced-motion ----
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Animation loop ----
+const clock = new THREE.Clock();
+
+function frame(time) {
+  uniforms.u_time.value     = time;
+  uniforms.u_cameraPos.value.copy(camera.position);
+  postUniforms.u_time.value = time;
+
+  // Dissolve cycles: 0 → 1 → 0 over time
+  let progress;
+  if (reducedMotion) {
+    // Freeze at a nice mid-dissolve state for reduced motion
+    progress = 0.45;
+  } else {
+    // Cycle dissolve over ~8 second loop
+    const cycle = (time % 8.0) / 8.0;
+    // Smooth sine-based easing: 0 → 1 → 0
+    progress = 0.5 * (1.0 - Math.cos(cycle * Math.PI * 2.0));
+    // Add slight offset so it starts mid-dissolve
+    progress = (progress + 0.1) % 1.0;
+  }
+  uniforms.u_progress.value  = progress;
+  postUniforms.u_progress.value = progress;
+
+  // Slow rotation
+  mesh.rotation.y = time * 0.15;
+  mesh.rotation.x = Math.sin(time * 0.1) * 0.2;
+
+  // Render mesh to target, then post-process to screen
+  renderer.setRenderTarget(renderTarget);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCamera);
+}
+
+// ---- Seek/freeze harness (from skill output contract) ----
+const urlT = new URLSearchParams(location.search).get('t');
+if (urlT !== null) {
+  // Single fixed frame — deterministic still
+  const t = parseFloat(urlT);
+  uniforms.u_time.value     = t;
+  const cycle = ((t % 8.0) / 8.0);
+  const progress = (0.5 * (1.0 - Math.cos(cycle * Math.PI * 2.0)) + 0.1) % 1.0;
+  uniforms.u_progress.value = progress;
+  postUniforms.u_time.value      = t;
+  postUniforms.u_progress.value  = progress;
+  mesh.rotation.y = t * 0.15;
+  mesh.rotation.x = Math.sin(t * 0.1) * 0.2;
+  uniforms.u_cameraPos.value.copy(camera.position);
+  frame(t);
+  window.__ready = true;
+} else {
+  renderer.setAnimationLoop(() => frame(clock.getElapsedTime()));
+}
+
+// ---- Resize handling ----
+addEventListener('resize', () => {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  uniforms.u_resolution.value.set(w, h);
+  postUniforms.u_resolution.value.set(w, h);
+  renderTarget.setSize(w, h);
+});
+</script>
+</body>
+</html>

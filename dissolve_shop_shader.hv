@@ -1,0 +1,391 @@
+# =============================================================================
+# HOUDINI VEX — Dissolve + Glow Edge Surface Shader (SHOP)
+# =============================================================================
+# Author: Biscuit (code-puppy)
+# Context: Surface Shader (SHOP) — OSL/VEX Shader
+# Purpose: Surface-level dissolve with emissive glow at the dissolve front.
+#          Works on any geometry that provides the expected attributes,
+#          or generates its own noise internally.
+# =============================================================================
+
+# ─── HOUDINI SHOP SETUP ─────────────────────────────────────────────────────
+#
+# 1. In the SHOP network, create a **VEX Shader** node
+#    (Right-click > Shader > VEX Shader)
+# 2. Set "Output Type" to **Surface** (in the Type Properties)
+# 3. In the "Parameters" tab, add these parameters:
+#
+#    Name                Type    Default   Range
+#    ────────────────────────────────────────────────────
+#    dissolve_amount     Float   0.5       0 - 1
+#    noise_scale         Float   2.0       0.1 - 10
+#    noise_detail        Float   0.5       0.1 - 2.0
+#    glow_width          Float   0.15      0.01 - 0.5
+#    glow_intensity      Float   3.0       0 - 10
+#    edge_bias           Float   0.5       0 - 1
+#    glow_color          Color   1.0,0.6,0.2
+#    dissolve_color      Color   0.8,0.3,0.1
+#    base_color          Color   1.0,1.0,1.0
+#    roughness           Float   0.45      0 - 1
+#    metallic            Float   0.0       0 - 1
+#    use_external_mask   Int     0         0 - 1
+#    external_mask_name  String  dissolve_alpha
+#    seed                Int     0         0 - 999999
+#
+# 4. Connect your geometry's material input to this shader
+# 5. In the VEX Code field, paste the code below
+#
+# Recommended full setup:
+#   [Geometry Network]
+#     └─ [Source Geo]
+#        └─ [Attribute Wrangle: dissolve_vex (from wrangle file)]
+#           └─ [Material SOP]  ← connects to this SHOP shader
+#
+#   [SHOP Network]
+#     └─ [VEX Shader: dissolve_glowsurface] ← THIS FILE
+#        └─ [Light / Environment nodes as usual]
+#
+# =============================================================================
+
+
+# ─── VEX SHOP SHADER CODE ───────────────────────────────────────────────────
+#
+# This shader implements a full surface material with:
+#   - Diffuse + Specular (microfacet GGX)
+#   - Procedural dissolve (internal or external mask)
+#   - Emissive glow at the dissolve edge
+#   - Transparent alpha for dissolved regions
+#
+# It uses Houdini's surface shader output conventions:
+#   Ci  = final color (includes diffuse + specular + emissive)
+#   Oi  = alpha/opacity
+#   Cr  = reflectance (optional, for raytracing)
+
+
+// ── Shader Inputs (wired to Houdini parameters) ────────────────────────────
+input float dissolve_amount = 0.5;
+input float noise_scale     = 2.0;
+input float noise_detail    = 0.5;
+input float glow_width      = 0.15;
+input float glow_intensity  = 3.0;
+input float edge_bias       = 0.5;
+input vector glow_color     = {1.0, 0.6, 0.2};
+input vector dissolve_color = {0.8, 0.3, 0.1};
+input vector base_color     = {1.0, 1.0, 1.0};
+input float roughness       = 0.45;
+input float metallic        = 0.0;
+input int   use_external    = 0;
+input string ext_mask_name  = "dissolve_alpha";
+input int   seed            = 0;
+
+// Time — automatically provided by Houdini in SHOP context
+// If @Time is not available, wire it as a parameter:
+// input float simtime = 0.0;
+
+// ── SURFACE SHADER OUTPUT ──────────────────────────────────────────────────
+//
+// In Houdini VEX SHOP, you output via these special variables:
+//   vector Ci  — outgoing color
+//   float  Oi  — outgoing opacity (1 = opaque, 0 = transparent)
+//   vector Cr  — reflectance (for raytraced reflections)
+//   vector Cl  — transmission color (for transparency/glass)
+
+export vector Ci;
+export float  Oi;
+export vector Cr;
+
+
+void surface()
+{
+    // ── STEP 1: Get surface position and orientation ────────────────────────
+    //
+    // SHOP variables automatically available:
+    //   P       — surface point position
+    //   N       — geometric normal
+    //   Ng      — shading normal (smooth)
+    //   I       — incoming ray direction (from eye)
+    //   R       — reflected ray direction
+    //   u, v    — texture coordinates
+    //   uu, vv  — texture coordinate derivatives (for anisotropic filtering)
+    //   Time    — current time in seconds (Houdini built-in)
+
+    vector pos = P;
+    vector norm = normalize(Ng);  // Use smooth normal for shading
+    vector view = -I;             // Direction toward camera
+
+    // ── STEP 2: Compute dissolve mask ───────────────────────────────────────
+
+    float dissolve_mask;
+
+    if (use_external) {
+        // Use mask from upstream SOP (recommended for complex dissolves)
+        dissolve_mask = getattribute("point", ext_mask_name);
+    } else {
+        // Generate noise-based mask internally
+        float seed_offset = seed * 1000.0;
+
+        // Base noise
+        float n1 = noise(pos * noise_scale + Time * 0.3 + seed_offset);
+
+        // Fine detail noise
+        float n2 = noise(pos * noise_scale * noise_detail * 3.7
+                        + Time * 0.7 + seed_offset + 100.0);
+
+        // Combine
+        float nv = lerp(n1, n2, 0.4);
+
+        // Turbulence for crackle
+        float turb = noise(pos * noise_scale * 8.0 + Time * 1.5);
+        nv += turb * 0.1;
+
+        nv = clamp(nv, 0.0, 1.0);
+
+        // Smoothstep threshold
+        float trans_w = 0.08;
+        dissolve_mask = smoothstep(dissolve_amount - trans_w,
+                                   dissolve_amount + trans_w,
+                                   nv);
+    }
+
+    // ── STEP 3: Calculate glow from dissolve front ──────────────────────────
+
+    // If using external mask, we also need the noise value to find the front.
+    // Try to read it; if not available, estimate from the mask.
+    float noise_val;
+
+    if (use_external) {
+        // Attempt to read the noise value from the attribute
+        noise_val = getattribute("point", "dissolve_noise");
+
+        // If dissolve_noise isn't available, estimate front distance
+        // from the mask's gradient (less accurate but works)
+        if (noise_val == 0.0 && dissolve_mask != 0.0) {
+            // Approximate: treat the mask as a proxy
+            noise_val = dissolve_mask;
+        }
+    } else {
+        noise_val = dissolve_mask;  // For internal noise, mask approximates it
+    }
+
+    // Distance from front
+    float front_dist = abs(noise_val - dissolve_amount);
+    float front_norm = clamp(front_dist / glow_width, 0.0, 1.0);
+
+    // Exponential glow falloff
+    float glow = exp(-front_norm * 4.0) * glow_intensity;
+
+    // Only glow where geometry is still visible
+    glow *= (1.0 - dissolve_mask);
+
+    // ── STEP 4: Surface color calculation ────────────────────────────────────
+
+    // Diffuse component (Lambertian)
+    // In a proper shader, this would integrate over all lights.
+    // For a simple version, we use Houdini's surface lighting model.
+
+    // Base shading color
+    vector surf_color = base_color;
+
+    // Blend toward dissolve color as points dissolve
+    surf_color = lerp(surf_color, dissolve_color, dissolve_mask * 0.5);
+
+    // ── STEP 5: Specular (GGX microfacet approximation) ─────────────────────
+    //
+    // Simplified GGX specular for the VEX SHOP context.
+    // For production work, use Houdini's principled shader or connect
+    // to a full BSDF.
+
+    vector H = normalize(view + normalize({0, 1, 0}));  // Half-vector (sun up)
+    float NdotH = max(dot(norm, H), 0.0);
+    float NdotV = max(dot(norm, view), 0.0);
+
+    // GGX Normal Distribution Function
+    float alpha = roughness * roughness;
+    float alpha2 = alpha * alpha;
+    float denom = NdotH * NdotH * (alpha2 - 1.0) + 1.0;
+    float D = alpha2 / (3.14159 * denom * denom + 0.0001);
+
+    // Fresnel (Schlick approximation)
+    vector F0 = lerp({0.04, 0.04, 0.04}, surf_color, metallic);
+    float cosTheta = max(NdotV, 0.0);
+    vector F = F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
+
+    // Specular color
+    vector spec_color = D * F;
+
+    // ── STEP 6: Emissive glow ────────────────────────────────────────────────
+
+    vector emissive = glow_color * glow;
+
+    // ── STEP 7: Combine all components ────────────────────────────────────────
+
+    // Final surface color = diffuse + specular + emissive
+    vector final_color = surf_color + spec_color * 0.3 + emissive;
+
+    // Opacity: dissolved areas are transparent
+    float alpha = 1.0 - dissolve_mask;
+
+    // Smooth alpha edge to prevent aliasing
+    alpha = smoothstep(0.0, 0.1, alpha);
+
+    // ── STEP 8: Write SHOP outputs ───────────────────────────────────────────
+
+    Ci = final_color;   // Final color
+    Oi = alpha;         // Opacity (1 = visible, 0 = transparent)
+    Cr = spec_color;    // Reflectance for raytracing
+
+
+    // ─── ADDITIONAL: Custom AOVs / Shader Channels (Optional) ───────────────
+    //
+    // To output custom render channels for compositing:
+    //
+    //   setoutput("glow_channel", emissive);
+    //   setoutput("dissolve_channel", {dissolve_mask, dissolve_mask, dissolve_mask});
+    //   setoutput("front_channel", {1.0 - front_norm, 1.0 - front_norm, 1.0 - front_norm});
+    //
+    // Then in your renderer (Mantra/Karma), add these as shader channels
+    // to get separate EXRs for glow, mask, and front distance.
+    // This is invaluable for compositing: you can adjust glow intensity,
+    // color, and spread in Nuke/After Effects without re-rendering.
+}
+
+
+# ─── ALTERNATIVE: Full Principled BSDF Version ──────────────────────────────
+#
+# If you want to leverage Houdini's built-in principled shader as a base
+# and add dissolve on top, use this approach:
+#
+# 1. Create a **Principled Shader** node in SHOP
+# 2. Add a **VEX Shader** node as a "pre-process" or use a **VOP Shader**
+#    to wire the dissolve logic
+# 3. Or, use this simplified VEX that wraps principled behavior:
+
+/*
+void principled_dissolve()
+{
+    // ... [noise and dissolve calculation from above] ...
+
+    // Instead of hand-writing BSDF, use Houdini's shader calls
+    // (available in newer Houdini versions with Karma renderer):
+
+    vector diffuse = base_color * (1.0 - metallic);
+    vector spec    = spec_from_roughness_metallic(roughness, metallic, base_color);
+    vector emi     = glow_color * glow;
+
+    // Output via standard surface variables
+    Ci = diffuse + spec + emi;
+    Oi = 1.0 - dissolve_mask;
+}
+*/
+
+
+# ─── PERFORMANCE CONSIDERATIONS (SHOP Context) ──────────────────────────────
+#
+# 1. NOISE IN SHADERS: Running `noise()` in a SHOP shader means it executes
+#    per-pixel (or per-ray), which is MUCH more expensive than per-point
+#    in a SOP. If possible, compute the dissolve mask in a SOP Wrangle
+#    and pass it as an attribute. Use `use_external = 1` in the shader
+#    to read the pre-computed mask.
+#
+# 2. GETATTRIBUTE OVERHEAD: `getattribute("point", ...)` interpolates
+#    point attributes to the surface. This is fast but adds up when
+#    called repeatedly. Cache results in local variables.
+#
+# 3. ALPHA TESTING vs ALPHA BLENDING: Using `Oi` for transparency means
+#    your renderer must support alpha blending. For Mantra, enable
+#    "Transparent Objects." For Karma, the principled shader handles it
+#    natively. Alpha testing (hard cutoff) is faster but aliased.
+#
+# 4. SPECULAR SIMPLIFICATION: The GGX specular here is a simplified
+#    approximation. For production quality, either:
+#      a) Use Houdini's Principled Shader node
+#      b) Use a VOP Shader with full light loop integration
+#      c) Connect to a proper BSDF network
+#    This shader trades accuracy for clarity and speed.
+#
+# 5. TIME UNIFORMITY: In SHOP context, `Time` is a global variable
+#    provided by Houdini. Unlike SOPs where @Time might need wiring,
+#    SHOP shaders get it automatically. But for animation, make sure
+#    your frame range is correct in the Viewport/Renderer.
+#
+# 6. MULTITHREADING: SHOP shaders execute per-ray in multithreaded
+#    renderers. Your code should be purely functional — no globals,
+#    no state, no side effects. Everything is already this way in
+#    the code above, which is good.
+#
+# 7. DERIVATIVES FOR ANTI-ALIASING: If you see shimmering at the
+#    dissolve edge during animation, use `dwidth()` or `dscreenwidth()`
+#    to add width proportional to screen-space gradient:
+#    `float aa_width = dscreenwidth() * 0.5 + 0.01;`
+#    Then blend your alpha over this wider band.
+#
+# =============================================================================
+
+
+# ─── COMMON PITFALLS (SHOP-SPECIFIC) ─────────────────────────────────────────
+#
+#  Missing surface shader output: If you forget to write to `Ci` or `Oi`,
+#    the geometry will appear black or fully opaque. Always initialize
+#    output variables: `Ci = {0,0,0}; Oi = 1.0;` as defaults.
+#
+#  Shader parameter not updating: Houdini caches compiled shaders.
+#    After changing VEX code, click "Compile" or toggle the shader's
+#    "Enable" flag to force recompilation. In the viewport, press 'V'
+#    to re-shade.
+#
+#  Attribute interpolation artifacts: When reading point attributes in a
+#    shader, Houdini interpolates across the primitive. This can cause
+#    the dissolve edge to appear slightly different from the SOP preview.
+#    Use higher-resolution geometry or switch to primitive-level attributes.
+#
+#  Black edges on transparent geometry: A classic render bug. Caused by
+#    Z-buffer precision or depth sorting with alpha. Fix by:
+#    - Enabling "Transparent Sort" in render settings
+#    - Using "Depth of Field" to mask the issue
+#    - Adding a slight alpha bias: `Oi = alpha + 0.001;`
+#
+#  Glow not visible in viewport: The viewport shader preview may not
+#    support emissive channels. The glow WILL appear in the render.
+#    To preview in viewport, boost glow_intensity to 10+ temporarily.
+#
+#  Noise looks different in SOP vs SHOP: SOP noise uses point positions;
+#    SHOP noise uses surface intersection positions. These can differ
+#    slightly due to subdivision and displacement. Use the same seed
+#    and scale values, and prefer external masks for consistency.
+#
+#  Forgetting to export output variables: In Houdini VEX SHOP, you MUST
+#    declare outputs as `export`:
+#    `export vector Ci;`
+#    `export float  Oi;`
+#    Without `export`, the values are local-only and never reach the renderer.
+#
+#  Karma vs Mantra differences: Karma (Houdini's newer renderer) uses
+#    different shader conventions than Mantra. For Karma, consider using
+#    the Principled Shader with dissolve driven by the "Opacity" input
+#    rather than a custom VEX shader. This shader targets Mantra/VEX
+#    surface conventions.
+#
+# =============================================================================
+
+
+# ─── EXTENSION IDEAS FOR THE SHOP VERSION ───────────────────────────────────
+#
+# • Subsurface scattering glow: Instead of just emissive, add SSS near
+#   the dissolve front for a "melting" look:
+#   `vector sss = diffuse_sss(norm, view, dissolve_color, 0.5) * glow;`
+#
+# • Chromatic aberration at edge: Shift RGB channels differently near
+#   the front for a refractive, prismatic look.
+#
+# • Dynamic reflection distortion: Perturb the reflection direction near
+#   the front to simulate bubbling/distortion:
+#   `vector perturbed_N = normalize(norm + cross(norm, {1,0,1}) * glow * 0.1);`
+#
+# • Heat haze: Add screen-space distortion in COPs based on the glow
+#   AOV for atmospheric shimmer.
+#
+# • Multi-layer dissolve: Use two independent noise layers at different
+#   speeds for a complex, organic dissolve (e.g., fast outer layer +
+#   slow inner core).
+#
+# =============================================================================
