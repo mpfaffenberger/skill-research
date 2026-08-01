@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PartCrafter — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.78); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); z-index: 10; max-width: 340px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #6cf; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .parts { font-size: 10px; opacity: 0.9; margin-top: 8px; line-height: 1.7; }
+  #info .parts span { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 6px; border-radius: 4px; color: #000; font-weight: 600; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>PartCrafter — Hellcat V</h1>
+  <div>Wing Commander Hellcat V starfighter</div>
+  <div class="meta">Image → 3D • MIT License • ~15s</div>
+  <div class="parts">
+    Parts:
+    <span style="background:#e74c3c">fuselage</span>
+    <span style="background:#2ecc71">port_wing</span>
+    <span style="background:#f39c12">stbd_wing</span>
+    <span style="background:#9b59b6">vstab_l</span>
+    <span style="background:#1abc9c">vstab_r</span>
+    <span style="background:#f1c40f">engine_l</span>
+    <span style="background:#3498db">engine_r</span>
+    <span style="background:#0fc">cockpit</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(5, 3, 5.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(3, 5, 4);
+scene.add(dir);
+const dir2 = new THREE.DirectionalLight(0x6688ff, 0.7);
+dir2.position.set(-4, 2, -3);
+scene.add(dir2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0, 0);
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+
+// Part colors per PartCrafter labels (8 distinct parts)
+const PC = {
+  fuselage:  0xe74c3c,  // red    - main body
+  port_wing: 0x2ecc71,  // green  - left wing
+  stbd_wing: 0xf39c12,  // orange - right wing
+  vstab_l:   0x9b59b6,  // purple - left vertical stabilizer
+  vstab_r:   0x1abc9c,  // teal   - right vertical stabilizer
+  engine_l:  0xf1c40f,  // yellow - left engine
+  engine_r:  0x3498db,  // blue   - right engine
+  cockpit:   0x00ffcc,  // cyan   - canopy (emissive)
+};
+
+const mat = (color, opts={}) => new THREE.MeshStandardMaterial({
+  color, roughness: opts.rough ?? 0.5, metalness: opts.met ?? 0.5, flatShading: true, ...opts
+});
+
+// =====================================================
+// FUSELAGE  (nose + main body + tail taper)
+// =====================================================
+const fuselageGroup = new THREE.Group();
+
+// Main body — long narrow prism
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5, 0.38, 2.8),
+  mat(PC.fuselage, { rough: 0.45, met: 0.55 })
+);
+fuselageGroup.add(body);
+
+// Nose cone (tip at +Z)
+const noseGeom = new THREE.ConeGeometry(0.25, 0.95, 4);
+noseGeom.rotateX(Math.PI/2);
+noseGeom.translate(0, 0, 1.85);
+const nose = new THREE.Mesh(noseGeom, mat(PC.fuselage, { rough: 0.45, met: 0.55 }));
+fuselageGroup.add(nose);
+
+// Tail taper (tip at -Z)
+const tailGeom = new THREE.ConeGeometry(0.25, 0.65, 4);
+tailGeom.rotateX(-Math.PI/2);
+tailGeom.translate(0, 0, -1.7);
+const tail = new THREE.Mesh(tailGeom, mat(PC.fuselage, { rough: 0.45, met: 0.55 }));
+fuselageGroup.add(tail);
+
+scene.add(fuselageGroup);
+
+// =====================================================
+// PORT WING / STBD WING  (large swept-back slabs, raised off the fuselage)
+// =====================================================
+function makeWing(color, side) {
+  const grp = new THREE.Group();
+
+  // Main wing slab — thick so it visibly sits above/below fuselage plane
+  const wg = new THREE.BoxGeometry(1.85, 0.14, 1.3);
+  // Sweep back (rotation around Y) so tip moves toward -Z
+  wg.rotateY(side * 0.7);
+  // Lift up slightly so wing visibly sits above the fuselage mid-line
+  wg.translate(side * -1.25, 0.02, -0.35);
+
+  const wing = new THREE.Mesh(wg, mat(color, { rough: 0.45, met: 0.55 }));
+  grp.add(wing);
+
+  // Wing tip cap (small vertical fin at outer tip)
+  const tipGeom = new THREE.BoxGeometry(0.06, 0.3, 0.6);
+  tipGeom.translate(side * -2.0, 0.16, -0.7);
+  const tipCap = new THREE.Mesh(tipGeom, mat(color, { rough: 0.45, met: 0.55 }));
+  grp.add(tipCap);
+
+  return grp;
+}
+
+const portWing = makeWing(PC.port_wing, -1);
+scene.add(portWing);
+const stbdWing = makeWing(PC.stbd_wing, +1);
+scene.add(stbdWing);
+
+// =====================================================
+// VERTICAL STABILIZERS (V-tail, canted outward, prominent)
+// =====================================================
+function makeVStab(color, side) {
+  const grp = new THREE.Group();
+
+  // Main fin — tall, canted outward
+  const vg = new THREE.BoxGeometry(0.7, 0.7, 0.05);
+  vg.rotateZ(side * -0.55);   // cant outward
+  vg.rotateY(side * -0.35);   // slight sweep
+  vg.translate(side * 0.55, 0.32, -1.25);
+
+  const v = new THREE.Mesh(vg, mat(color, { rough: 0.5, met: 0.5 }));
+  grp.add(v);
+
+  return grp;
+}
+
+const vstabL = makeVStab(PC.vstab_l, -1);
+scene.add(vstabL);
+const vstabR = makeVStab(PC.vstab_r, +1);
+scene.add(vstabR);
+
+// =====================================================
+// ENGINES (twin cylindrical thrusters at rear)
+// =====================================================
+function makeEngine(color, side) {
+  const grp = new THREE.Group();
+
+  // Main engine body — cylinder along Z axis
+  const eg = new THREE.CylinderGeometry(0.24, 0.2, 0.75, 14);
+  eg.rotateZ(Math.PI/2);
+  eg.translate(side * 0.5, -0.04, -1.4);
+
+  const e = new THREE.Mesh(eg, mat(color, { rough: 0.25, met: 0.9 }));
+  grp.add(e);
+
+  // Exhaust glow — bright disc at rear
+  const exg = new THREE.CircleGeometry(0.19, 14);
+  exg.rotateY(Math.PI);
+  exg.translate(side * 0.5, -0.04, -1.79);
+  const ex = new THREE.Mesh(exg, new THREE.MeshBasicMaterial({ color: 0x331100 }));
+  grp.add(ex);
+
+  return grp;
+}
+
+const engineL = makeEngine(PC.engine_l, -1);
+scene.add(engineL);
+const engineR = makeEngine(PC.engine_r, +1);
+scene.add(engineR);
+
+// =====================================================
+// COCKPIT (bubble canopy on top, emissive cyan)
+// =====================================================
+const cockpitGeom = new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI*2, 0, Math.PI/2);
+cockpitGeom.rotateX(-Math.PI/2);
+cockpitGeom.scale(2.4, 1.1, 1.5);    // elongated bubble
+cockpitGeom.translate(0, 0.2, 0.55);  // on top, slightly forward of center
+const cockpit = new THREE.Mesh(
+  cockpitGeom,
+  new THREE.MeshStandardMaterial({
+    color: PC.cockpit,
+    roughness: 0.08,
+    metalness: 0.85,
+    flatShading: true,
+    emissive: 0x004433,
+    emissiveIntensity: 0.7,
+  })
+);
+scene.add(cockpit);
+
+// =====================================================
+// GROUND (deep space base)
+// =====================================================
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(6, 48),
+  new THREE.MeshStandardMaterial({ color: 0x111122, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.6;
+scene.add(ground);
+
+// Star points (tiny dots for deep space ambience)
+const starGeom = new THREE.BufferGeometry();
+const starCount = 80;
+const starVerts = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starVerts[i*3+0] = (Math.random() - 0.5) * 30;
+  starVerts[i*3+1] = Math.random() * 8 + 2;
+  starVerts[i*3+2] = (Math.random() - 0.5) * 30;
+}
+starGeom.setAttribute('position', new THREE.BufferAttribute(starVerts, 3));
+const stars = new THREE.Points(starGeom, new THREE.PointsMaterial({ color: 0xaaccff, size: 0.06, sizeAttenuation: true }));
+scene.add(stars);
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

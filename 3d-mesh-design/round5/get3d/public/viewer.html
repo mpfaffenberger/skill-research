@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GET3D — Nvidia GAN + Editable Materials</title>
+<style>
+  body { margin: 0; background: #0a0a0c; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(118, 185, 0, 0.3); z-index: 10; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #76b900; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>GET3D — Nvidia GAN + Editable Materials</h1>
+  <div>Triplane generator • albedo/normal/roughness editable</div>
+  <div class="meta">~5s • 10GB VRAM • NVIDIA Research License</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer)).texture;
+
+const group = new THREE.Group();
+
+// ============================================================
+// GET3D — Editable materials demo
+// Key: separate albedo / roughness / normal controls
+// ============================================================
+
+// Horse body (single elongated capsule-like form)
+const horseMat = new THREE.MeshStandardMaterial({
+  color: 0x8b4513,        // chestnut brown albedo — editable
+  roughness: 0.45,        // separately configurable
+  metalness: 0.0,
+});
+const body = new THREE.Mesh(
+  new THREE.SphereGeometry(0.7, 32, 16),
+  horseMat
+);
+body.scale.set(1.4, 0.85, 0.7);
+body.position.set(0, 1.1, 0);
+body.castShadow = true;
+group.add(body);
+
+// Horse neck (cylinder angling up)
+const neck = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.3, 0.4, 0.9, 24),
+  horseMat
+);
+neck.position.set(0.85, 1.55, 0);
+neck.rotation.z = -Math.PI / 4;
+neck.castShadow = true;
+group.add(neck);
+
+// Horse head (smaller sphere)
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 16),
+  horseMat
+);
+head.position.set(1.25, 2.0, 0);
+head.scale.set(1, 1.3, 0.85);
+head.castShadow = true;
+group.add(head);
+
+// Horse ears (two small cones)
+for (let side of [-1, 1]) {
+  const ear = new THREE.Mesh(
+    new THREE.ConeGeometry(0.1, 0.25, 8),
+    horseMat
+  );
+  ear.position.set(1.18, 2.35, side * 0.18);
+  ear.rotation.z = side * -0.1;
+  ear.castShadow = true;
+  group.add(ear);
+}
+
+// Mane (stylized along the neck) — dark color, demonstrates independent edit
+const maneMat = new THREE.MeshStandardMaterial({
+  color: 0x2a1810,
+  roughness: 0.85,        // high roughness = matte
+  metalness: 0.0,
+});
+for (let i = 0; i < 5; i++) {
+  const t = i / 4;
+  const strand = new THREE.Mesh(
+    new THREE.ConeGeometry(0.08, 0.35, 6),
+    maneMat
+  );
+  strand.position.set(
+    0.85 + Math.sin(t * Math.PI / 2) * 0.55,
+    1.55 + Math.cos(t * Math.PI / 2) * 0.55,
+    0
+  );
+  strand.rotation.z = Math.PI / 4 - t * Math.PI / 8;
+  strand.castShadow = true;
+  group.add(strand);
+}
+
+// Horse legs (4 cylinders)
+const legMat = new THREE.MeshStandardMaterial({
+  color: 0x8b4513,
+  roughness: 0.55,
+  metalness: 0.0,
+});
+const legPositions = [
+  [0.55, 0.5, 0.35],
+  [0.55, 0.5, -0.35],
+  [-0.55, 0.5, 0.35],
+  [-0.55, 0.5, -0.35],
+];
+for (const [x, y, z] of legPositions) {
+  const leg = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.1, 1.0, 16),
+    legMat
+  );
+  leg.position.set(x, y, z);
+  leg.castShadow = true;
+  group.add(leg);
+
+  // Hoof (small dark cylinder at base)
+  const hoof = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0x1a1a1a,
+      roughness: 0.6,
+      metalness: 0.0,
+    })
+  );
+  hoof.position.set(x, 0.05, z);
+  hoof.castShadow = true;
+  group.add(hoof);
+}
+
+// Tail (curved cone at the rear)
+const tailMat = new THREE.MeshStandardMaterial({
+  color: 0x2a1810,
+  roughness: 0.9,
+  metalness: 0.0,
+});
+const tail = new THREE.Mesh(
+  new THREE.ConeGeometry(0.15, 0.6, 8),
+  tailMat
+);
+tail.position.set(-0.95, 1.2, 0);
+tail.rotation.z = Math.PI / 2 + 0.4;
+tail.castShadow = true;
+group.add(tail);
+
+// Saddle (editable accent — different roughness/albedo)
+const saddleMat = new THREE.MeshStandardMaterial({
+  color: 0x8b0000,
+  roughness: 0.4,
+  metalness: 0.1,
+});
+const saddle = new THREE.Mesh(
+  new THREE.SphereGeometry(0.3, 16, 12),
+  saddleMat
+);
+saddle.scale.set(1.5, 0.6, 1.0);
+saddle.position.set(0.15, 1.55, 0);
+saddle.castShadow = true;
+group.add(saddle);
+
+// Saddle horn (small bump at front of saddle)
+const horn = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.08, 0.12, 0.15, 8),
+  saddleMat
+);
+horn.position.set(-0.15, 1.85, 0);
+horn.castShadow = true;
+group.add(horn);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0;
+ground.receiveShadow = true;
+scene.add(ground);
+
+scene.add(group);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3.5, 2.2, 3.5);
+camera.lookAt(0, 1.2, 0);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2;
+controls.maxDistance = 8;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
+dirLight.position.set(3, 4, 3);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+(function animate() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
