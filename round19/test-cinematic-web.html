@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinematic Dissolve</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050508; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ─── Ashima Arts 3D Simplex Noise (public domain) ─── */
+const SNOISE = `
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+float snoise(vec3 v) {
+    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g  = step(x0.yzx, x0.xyz);
+    vec3 l  = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod289(i);
+    vec4 p = permute(permute(permute(
+               i.z + vec4(0.0, i1.z, i2.z, 1.0))
+             + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+             + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 0.142857142857;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j  = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x  = x_ * ns.x + ns.yyyy;
+    vec4 y  = y_ * ns.x + ns.yyyy;
+    vec4 h  = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}
+`;
+
+/* ─── Dissolve Vertex Shader ─── */
+const dissolveVertex = /* glsl */ `
+  ${SNOISE}
+
+  uniform float uTime;
+  varying vec3  vPos;
+  varying vec3  vNormal;
+  varying vec3  vViewDir;
+  varying vec3  vWorldPos;
+  varying float vDissolveNoise;
+
+  void main() {
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos  = worldPos.xyz;
+    vPos       = position;
+    vNormal    = normalize(mat3(modelMatrix) * normal);
+    vViewDir   = normalize(cameraPosition - worldPos.xyz);
+
+    // Multi-octave dissolve noise for organic burn pattern
+    float n1 = snoise(position * 2.5 + uTime * 0.08)  * 0.5 + 0.5;
+    float n2 = snoise(position * 5.0 - uTime * 0.12)  * 0.5 + 0.5;
+    float n3 = snoise(position * 10.0 + uTime * 0.05) * 0.5 + 0.5;
+    vDissolveNoise = n1 * 0.6 + n2 * 0.3 + n3 * 0.1;
+
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+/* ─── Dissolve Fragment Shader ─── */
+const dissolveFragment = /* glsl */ `
+  uniform float uProgress;
+  uniform float uEdge;
+  uniform vec3  uEdgeColor;
+  uniform vec3  uBaseColor;
+  uniform vec3  uLightDir;
+  uniform float uRoughness;
+
+  varying vec3  vPos;
+  varying vec3  vNormal;
+  varying vec3  vViewDir;
+  varying vec3  vWorldPos;
+  varying float vDissolveNoise;
+
+  void main() {
+    float dn = vDissolveNoise;
+
+    // ── Dissolve threshold ──
+    if (dn < uProgress) discard;
+
+    // ── Edge detection: distance from the burn frontier ──
+    float edgeT  = smoothstep(uProgress, uProgress + uEdge, dn);
+    float edgeOn = 1.0 - edgeT;  // 1 = at the edge, 0 = deep in the material
+
+    // ── Lighting (Phong-ish, cinematic 3-point) ──
+    vec3  N  = normalize(vNormal);
+    vec3  L  = normalize(uLightDir);
+    vec3  V  = normalize(vViewDir);
+    vec3  H  = normalize(L + V);
+
+    float diff = max(dot(N, L), 0.0);
+    float spec = pow(max(dot(N, H), 0.0), mix(8.0, 128.0, 1.0 - uRoughness));
+
+    // Fill / ambient from below
+    float fill = 0.08 + 0.06 * max(dot(N, vec3(0.0, -1.0, 0.0)), 0.0);
+
+    // Fresnel rim (subtle, adds depth)
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.5);
+
+    // ── Compose base color with lighting ──
+    vec3 lit = uBaseColor * (fill + diff * 0.75)
+             + vec3(1.0) * spec * 0.15
+             + uBaseColor * fresnel * 0.25;
+
+    // ── Dissolve edge glow ──
+    // The edge gets a warm, hot ember color that intensifies at the frontier
+    vec3 hotEdge = uEdgeColor * (2.5 + edgeOn * 4.0);
+
+    // Mix: edge color near the frontier, lit base deeper in
+    vec3 col = mix(hotEdge, lit, edgeT);
+
+    // Extra emissive kick right at the burning line for bloom pickup
+    col += uEdgeColor * edgeOn * edgeOn * 3.5;
+
+    // Subtle darkening near the edge (charring effect)
+    float charFactor = edgeOn * (1.0 - edgeOn) * 4.0;  // peak at 0.25 from edge
+    col *= 1.0 - charFactor * 0.3;
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/* ─── Vignette Post Shader ─── */
+const VignetteShader = {
+  uniforms: {
+    tDiffuse:  { value: null },
+    uIntensity: { value: 0.65 },
+    uSmoothness: { value: 0.4 }
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uIntensity;
+    uniform float uSmoothness;
+    varying vec2 vUv;
+    void main() {
+      vec4 col = texture2D(tDiffuse, vUv);
+      vec2 uv = (vUv - 0.5) * 2.0;
+      float vig = 1.0 - dot(uv, uv) * uIntensity;
+      vig = smoothstep(0.0, 1.0, vig);
+      vig = pow(vig, uSmoothness);
+      col.rgb *= vig;
+      gl_FragColor = col;
+    }
+  `
+};
+
+/* ─── Film Grain Post Shader ─── */
+const FilmGrainShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime:    { value: 0 },
+    uIntensity: { value: 0.04 }
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uTime;
+    uniform float uIntensity;
+    varying vec2 vUv;
+
+    float rand(vec2 co) {
+      return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    void main() {
+      vec4 col = texture2D(tDiffuse, vUv);
+      float grain = rand(vUv * uTime) * uIntensity;
+      col.rgb += grain - uIntensity * 0.5;
+      gl_FragColor = col;
+    }
+  `
+};
+
+/* ─── Easing (cinematic, heavy) ─── */
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/* ─── Setup ─── */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color('#050508');
+scene.fog = new THREE.FogExp2('#050508', 0.06);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0.5, 5);
+camera.lookAt(0, 0, 0);
+
+/* ─── Environment (PBR reflections without external HDRI) ─── */
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envMap;
+pmrem.dispose();
+
+/* ─── Dissolve Material ─── */
+const dissolveMaterial = new THREE.ShaderMaterial({
+  vertexShader: dissolveVertex,
+  fragmentShader: dissolveFragment,
+  uniforms: {
+    uTime:      { value: 0 },
+    uProgress:  { value: 0 },
+    uEdge:      { value: 0.18 },
+    uEdgeColor: { value: new THREE.Color('#ff7a2e') },   // warm amber ember
+    uBaseColor: { value: new THREE.Color('#1c1e2a') },   // deep steel
+    uLightDir:  { value: new THREE.Vector3(1, 0.8, 0.6).normalize() },
+    uRoughness: { value: 0.35 }
+  },
+  transparent: false,
+  side: THREE.DoubleSide
+});
+
+/* ─── Geometry: TorusKnot for complex, interesting dissolve ─── */
+const geometry = new THREE.TorusKnotGeometry(1.1, 0.38, 256, 64, 2, 3);
+const torusKnot = new THREE.Mesh(geometry, dissolveMaterial);
+scene.add(torusKnot);
+
+/* ─── Post-Processing Stack ─── */
+const composer = new EffectComposer(renderer);
+
+// 1. Render the scene
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+
+// 2. Bloom — picks up the hot dissolve edge
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  1.2,    // strength — strong enough to see, not so much it washes
+  0.6,    // radius — wide glow
+  0.72    // threshold — only the brightest pixels (the edge) bloom
+);
+composer.addPass(bloomPass);
+
+// 3. Vignette — cinematic framing
+const vignettePass = new ShaderPass(VignetteShader);
+composer.addPass(vignettePass);
+
+// 4. Film Grain — subtle texture
+const grainPass = new ShaderPass(FilmGrainShader);
+composer.addPass(grainPass);
+
+// 5. Output (tone mapping + color space finalization)
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+
+/* ─── Resize Handler ─── */
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloomPass.resolution.set(w, h);
+}
+window.addEventListener('resize', onResize);
+
+/* ─── Animation Loop ─── */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const elapsed = clock.getElapsedTime();
+
+  // ── Dissolve progress: eased ping-pong ──
+  // Cycle period: 8 seconds. Map 0→1→0 with cinematic easing.
+  const cycleTime = 8;
+  const rawCycle  = (elapsed % cycleTime) / cycleTime; // 0..1
+  const pingPong  = rawCycle < 0.5 ? rawCycle * 2 : (1 - rawCycle) * 2; // 0→1→0
+  const eased     = easeInOutCubic(pingPong);
+  dissolveMaterial.uniforms.uProgress.value = eased * 0.95; // don't fully dissolve
+
+  // ── Shader time (slower than clock for organic feel) ──
+  dissolveMaterial.uniforms.uTime.value = elapsed * 0.4;
+
+  // ── Torus rotation: slow, weighty ──
+  torusKnot.rotation.y = elapsed * 0.12;
+  torusKnot.rotation.x = Math.sin(elapsed * 0.08) * 0.15;
+
+  // ── Camera: gentle orbit ──
+  const camRadius = 5.0;
+  camera.position.x = Math.sin(elapsed * 0.06) * camRadius * 0.15;
+  camera.position.z = camRadius + Math.cos(elapsed * 0.06) * 0.3;
+  camera.position.y = 0.5 + Math.sin(elapsed * 0.04) * 0.2;
+  camera.lookAt(0, 0, 0);
+
+  // ── Grain time ──
+  grainPass.uniforms.uTime.value = elapsed * 10.0;
+
+  composer.render();
+}
+
+animate();
+</script>
+</body>
+</html>

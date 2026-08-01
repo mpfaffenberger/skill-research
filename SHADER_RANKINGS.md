@@ -2,11 +2,11 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 18)
+**Date:** 2026-08-01 (updated with Round 19)
 
 ---
 
-## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17 + Round 18)
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17 + Round 18 + Round 19)
 
 | Rank | Skill | Source | Total | Round | Verdict |
 |---|---|---|---|---|---|
@@ -15,19 +15,19 @@
 | 3 | **ascii-shader-tsx** | Codeptor | **89/100** | R15 | Self-contained React ASCII components — simplex noise, FX pipeline, border glow |
 | 4 | **particle-system** | iart-ai | **89/100** | R15 | GPU particles at 60k+ scale — curl noise, flow fields, confetti flutter trick |
 | 5 | **awwwards-motion** | skill-marketplace | **83/100** | R14 | Encyclopedic creative web reference — noise, particles, FBO, post-processing, Fresnel |
-| 6 | **shader-programming** | gamedev-skills | **80/100** | R1 | Best cross-engine fundamentals, portable GLSL↔HLSL |
+| 6 | **shader-programming** | gamedev-skills | **68/100** | R19 | Downgrade — GLSL↔HLSL mapping, no WebGL bootstrap (was 80 in R1) |
 | 7 | **web-shaders-agent-kit** | owenob1 | **87/100** | R15 | Full web shader platform matrix — GLSL/WGSL/TSL/R3F, best pitfall awareness |
 | 8 | **unity-shader-dev** | Alex-Rachel | **85/100** | R15 | Massive 116-file reference library, delivery path system, compute shader templates |
 | 9 | **web-shader-extractor** | xiaogoulingdi | **84/100** | R15 | Shader reverse-engineering from URLs — FBO pipelines, motion choreography, TSL deobfuscation |
 | 10 | **urp-hlsl-templates** | Cyanilux/NiloCat | **78/100** | R14 | Rock-solid URP scaffolding, SRP Batcher, Built-in→URP cheat sheet |
 | 11 | **mobile-shader-optimization** | Cyanilux/NiloCat | **78/100** | R14 | Mobile GPU architecture mastery — TBDR, Mali/Adreno/PowerVR deep dive |
-| 12 | **godot-shaders** | gamedev-skills | **78/100** | R1 | Polished Godot-specific shader skill, both 2D+3D |
+| 12 | **godot-shaders** | gamedev-skills | **72/100** | R19 | Downgrade — canvas_item focused, no 3D dissolve, no vertex() (was 78 in R1) |
 | 13 | **td-glsl** + **td-glsl-vertex** | rheadsh | **75/100** | R1 | Solid TouchDesigner GLSL, TOP+MAT coverage |
 | 14 | **water-fluid-shaders** | adevra | **81/100** | R15 | Mobile water tier-budgeting framework — Gerstner waves, foam, depth coloring |
 | 15 | **webgl-shader-constraints** | adevra | **82/100** | R15 | WebGL 1.0/2.0 constraint guide — Unity variant stripping, loop/indexing workarounds |
 | 16 | **hou-vex** | rheadsh | **72/100** | R1 | Functional VEX for Houdini, SOP+SHOP, performance-aware |
 | 17 | **shader-glsl** | skill-marketplace | **71/100** | R14 | Complete web GLSL with standalone HTML deliverable + seek/freeze harness |
-| 18 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **69/100** | R14 | 5-path classification system, recipe library for common effects |
+| 18 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **85/100** | R19 | UPGRADE — Classification-first workflow, 5 paths, recipe library (was 69 in R14) |
 | 19 | **web-shaders** | skill-marketplace | **68/100** | R14 | Best platform matrix + pitfall coverage, but asks before writing code |
 | 20 | **shader-artist** | generative-art-pack | **65/100** | R14 | Direct dissolve coverage, GLSL+TSL dual-platform, but brutally brief (728 tokens) |
 | 21 | **shaderbase-skills (old)** | skill-marketplace | **57/100** | R14 | MODULAR GLSL toolkit — OVERRIDDEN by R17 upgrade |
@@ -53,6 +53,9 @@
 | 41 | **r3f-shaders** | Pre-installed | **66/100** | R18 | React Three Fiber shader integration — shaderMaterial, HMR, Fresnel dissolve |
 | 42 | **ue-material-authoring** | Pre-installed | **65/100** | R18 | UE Material Editor graph — concept map, Three Big Settings, zero HLSL |
 | 43 | **p5js-to-shader-dennoko** | dennoko | **85/100** | R18 | SPECIALIZED — p5.js point cloud to Unity fragment shader, LUT baking + grid partitioning |
+| 44 | **godot-shaders-basics** | bgrenat/godot-game-dev-studio | **78/100** | R19 | Godot 4.7 anti-pattern focused — 12 working scripts, "NEVER Do" rules |
+| 45 | **cinematic-web** | Muxammad1106/cinematic-web | **76/100** | R19 | "Cinematic not cartoon" Three.js — post-processing grade stack, quality bar |
+| 46 | **shader-dev-martguerita** | martgueritainaccurate875/skills | **58/100** | R19 | 36-technique architecture — WebGL2 rules excellent, but technique files missing |
 
 ---
 

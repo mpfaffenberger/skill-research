@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dissolve Shader — Glowing Edge Effect</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #info {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    color: #ddd; font: 14px/1.4 system-ui, sans-serif;
+    background: rgba(0,0,0,0.6); padding: 6px 16px; border-radius: 6px;
+    pointer-events: none; z-index: 1;
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="info"> Dissolve + Glowing Edge &mdash; animated time uniform &mdash; hover to pause</div>
+
+<!-- ============================================================
+     VERTEX SHADER
+     Full-screen quad via two triangles. Passes UVs to the fragment shader.
+     HLSL equivalent: inputLayout + VS writing to SV_Position, interpolating
+     UV via a custom semantic to the PS.
+     ============================================================ -->
+<script id="vs" type="x-shader/x-vertex">
+attribute vec2 aPosition;   // HLSL: float2 aPosition : POSITION
+varying vec2  vUv;          // HLSL: out float2 vUv : TEXCOORD0
+
+void main() {
+    vUv      = aPosition * 0.5 + 0.5;  // -1..1 -> 0..1
+    // clip space is already set (quad covers NDC)
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+    // HLSL: gl_Position = float4(aPosition, 0.0, 1.0); // -> SV_Position
+}
+</script>
+
+<!-- ============================================================
+     FRAGMENT SHADER  —  Dissolve with glowing edge
+     Implements the pattern from shader-programming skill:
+       1. Generate procedural noise per-pixel
+       2. Threshold against animated dissolve amount
+       3. discard pixels below threshold (cut away)
+       4. Use smoothstep at the boundary for a thin glowing band
+       5. Mix edge color into visible pixels within that band
+     HLSL equivalents are annotated inline.
+     ============================================================ -->
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;       // mobile-safe precision (skill recommendation)
+varying vec2  vUv;           // interpolated UV  0..1
+
+// ---------- uniforms ----------
+uniform float uTime;         // seconds, engine-supplied
+uniform vec2  uResolution;   // canvas pixel dimensions
+
+// Dissolve parameters
+uniform float uAmount;       // 0 = fully visible, 1 = fully dissolved
+uniform float uEdgeWidth;    // width of the glow band (UV units)
+uniform vec3  uEdgeColor;    // glow tint
+uniform vec3  uTintColor;    // base tint applied to the "scene"
+
+// ================================================================
+// Procedural value noise  (no external texture needed)
+// Hash function — cheap 2D-to-1D pseudo-random
+// HLSL: float hash(float2 p) { ... }
+// ================================================================
+float hash(vec2 p) {
+    // Fast hash via sin/tan — good enough for visual noise.
+    // HLSL equivalent: sin() and tan() work identically.
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+// Smoothed value noise using bilinear interpolation of hash at grid corners.
+// Skill principle: "Drive effects with UVs and time" — we distort UVs
+// and add time to keep the noise animated.
+float noise(vec2 uv) {
+    vec2 i = floor(uv);
+    vec2 f = fract(uv);
+    // Smooth curve: 3f² - 2f³  (HLSL: same math)
+    vec2 u = f * f * (3.0 - 2.0 * f);
+
+    float a = hash(i + vec2(0.0, 0.0));
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+
+    // bilinear mix  (HLSL: lerp instead of mix)
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// Layered (fractal) noise for richer dissolve patterns.
+float fbm(vec2 uv) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    float frequency = 4.0;
+    // 3 octaves — balance detail vs cost.
+    // Skill: "Keep texture samples few" → same idea for noise layers.
+    for (int i = 0; i < 3; i++) {
+        value += amplitude * noise(uv * frequency);
+        amplitude *= 0.5;
+        frequency *= 2.0;
+    }
+    return value;
+}
+
+// ================================================================
+// Fake "scene" background — a colorful gradient pattern
+// so the dissolve has something interesting to dissolve.
+// ================================================================
+vec3 sceneBackground(vec2 uv) {
+    // A diagonal gradient with some noise-driven variation.
+    // Skill: "sample, tint, and combine" — this replaces the texture sample.
+    float n = noise(uv * 6.0) * 0.3;
+    vec3 col = mix(
+        vec3(0.05, 0.02, 0.12),  // deep purple
+        vec3(0.02, 0.08, 0.20),  // teal
+        uv.y + uv.x * 0.5 + n
+    );
+    // Add some "structure" — grid-like shapes
+    float grid = abs(sin(uv.x * 20.0) * sin(uv.y * 20.0));
+    grid = smoothstep(0.85, 1.0, grid);
+    col += vec3(0.15, 0.3, 0.5) * grid * 0.5;
+    // Circular vignette (skill vignette pattern)
+    float d = distance(uv, vec2(0.5));
+    float vignette = smoothstep(0.45, 0.15, d);
+    col *= 1.0 - vignette * 0.7;
+    return col;
+}
+
+void main() {
+    // ---- animated, distorted UV for noise sampling ----
+    // Skill: "offset, scale, or distort UVs, and animate with time"
+    vec2 noiseUv = vUv * 3.0 + uTime * 0.15;
+    float n = fbm(noiseUv);
+
+    // ---- dissolve threshold ----
+    // Skill pattern: "if (n < amount) discard; // cut away dissolved pixels"
+    // HLSL equivalent: clip(n - amount); // discards when result < 0
+    if (n < uAmount) discard;
+    // HLSL: clip(n - uAmount);
+
+    // ---- edge glow band ----
+    // smoothstep gives us 0 at threshold, 1 at (threshold + edgeWidth).
+    // Pixels in the narrow band near the dissolve front glow.
+    // Skill: "float e = smoothstep(amount, amount + edge, n);"
+    // HLSL: float e = smoothstep(uAmount, uAmount + uEdgeWidth, n);
+    float edge = smoothstep(uAmount, uAmount + uEdgeWidth, n);
+
+    // ---- base scene color ----
+    vec3 col = sceneBackground(vUv);
+    col *= uTintColor;  // tint (skill pattern 1)
+
+    // ---- glow intensity: brightest at the very edge, fading inward ----
+    // We invert edge so the glow peaks right at the dissolve boundary.
+    float glowIntensity = (1.0 - edge) * smoothstep(0.0, 1.0, edge);
+    // Add extra "hot" core at the boundary
+    float hotEdge = smoothstep(uAmount - 0.01, uAmount + uEdgeWidth * 0.5, n)
+                  * (1.0 - smoothstep(uAmount + uEdgeWidth * 0.5, uAmount + uEdgeWidth * 2.0, n));
+
+    // ---- mix the glow color into the result ----
+    // Skill: "frag = mix(edge_color, c, e);"
+    // HLSL: frag = lerp(edge_color, c, e);
+    col += uEdgeColor * hotEdge * 2.5;       // bright core glow
+    col += uEdgeColor * glowIntensity * 0.8;  // softer outer glow
+    col = mix(col, uEdgeColor * 1.5, hotEdge * 0.6);
+
+    // ---- subtle bloom / spread of the edge glow ----
+    // A few extra hot pixels around the edge for a "fire" feel
+    float ember = step(0.85, n) * (1.0 - step(0.95, n)) * (1.0 - edge);
+    col += vec3(1.0, 0.4, 0.1) * ember * 3.0;
+
+    gl_FragColor = vec4(col, 1.0);
+    // HLSL: SV_Target = float4(col, 1.0);
+}
+</script>
+
+<!-- ============================================================
+     JAVASCRIPT — WebGL bootstrap & animation loop
+     Sets up shaders, draws a full-screen quad, updates time uniform.
+     ============================================================ -->
+<script>
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+if (!gl) { alert('WebGL not supported'); throw new Error('WebGL required'); }
+
+/* ---- compile shader helper ---- */
+function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+    }
+    return shader;
+}
+
+/* ---- link program ---- */
+const vsSource = document.getElementById('vs').textContent;
+const fsSource = document.getElementById('fs').textContent;
+const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+const program = gl.createProgram();
+gl.attachShader(program, vs);
+gl.attachShader(program, fs);
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error('Program link error:', gl.getProgramInfoLog(program));
+}
+gl.useProgram(program);
+
+/* ---- full-screen quad (two triangles) ---- */
+const quad = new Float32Array([-1,-1,  1,-1,  -1,1,  1,1]);
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+
+const aPosLoc = gl.getAttribLocation(program, 'aPosition');
+gl.enableVertexAttribArray(aPosLoc);
+gl.vertexAttribPointer(aPosLoc, 2, gl.FLOAT, false, 0, 0);
+
+/* ---- uniform locations ---- */
+const uTime       = gl.getUniformLocation(program, 'uTime');
+const uResolution = gl.getUniformLocation(program, 'uResolution');
+const uAmount     = gl.getUniformLocation(program, 'uAmount');
+const uEdgeWidth  = gl.getUniformLocation(program, 'uEdgeWidth');
+const uEdgeColor  = gl.getUniformLocation(program, 'uEdgeColor');
+const uTintColor  = gl.getUniformLocation(program, 'uTintColor');
+
+/* ---- resize handler (auto-fill viewport) ---- */
+function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width  = window.innerWidth  * dpr;
+    canvas.height = window.innerHeight * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---- pause on hover ---- */
+let paused = false;
+canvas.addEventListener('mouseenter', () => paused = true);
+canvas.addEventListener('mouseleave', () => paused = false);
+document.getElementById('info').addEventListener('mouseenter', () => paused = true);
+document.getElementById('info').mouseleave(() => paused = false);
+
+/* ---- animation loop ---- */
+let startTime = performance.now();
+let elapsed = 0;
+
+(function loop(now) {
+    // Pause: freeze elapsed time on hover
+    if (!paused) {
+        elapsed = (now - startTime) / 1000;
+    }
+    const t = elapsed;
+
+    // Animated dissolve: sin wave oscillates 0..1 over a cycle
+    const cycle = 6.0;
+    const dissolve = (Math.sin(t / cycle * Math.PI * 2 - Math.PI * 0.5) * 0.5 + 0.5);
+    const amount = dissolve * 0.92;
+
+    gl.uniform1f(uTime, t);
+    gl.uniform2f(uResolution, canvas.width, canvas.height);
+    gl.uniform1f(uAmount, amount);
+    gl.uniform1f(uEdgeWidth, 0.08);
+    gl.uniform3f(uEdgeColor, 1.0, 0.35, 0.05);
+    gl.uniform3f(uTintColor, 1.0, 1.0, 1.0);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(loop);
+})(performance.now());
+</script>
+</body>
+</html>
