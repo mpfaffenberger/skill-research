@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hunyuan3D-3.0 — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.25); z-index: 10; max-width: 340px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #f87; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(255,120,128,.15); border: 1px solid rgba(255,120,128,.3); }
+  #info .accent { color: #fc5; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Hunyuan3D-3.0 — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, two-stage cascaded refinement, Tencent"</div>
+  <div class="meta">v3 (2026) — Native text encoder • 8K PBR textures • ~8B params • Tencent license</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag">8K textures</span>
+    <span class="tag accent">+ cascaded refinement</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// IBL — PBR requires this
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+// ===== PBR Materials — Hunyuan3D-3.0 high-quality PBR =====
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.38
+});
+const hullDark = new THREE.MeshStandardMaterial({
+  color: 0x5a626c, metalness: 0.72, roughness: 0.48
+});
+const panel = new THREE.MeshStandardMaterial({
+  color: 0x2a3038, metalness: 0.52, roughness: 0.68
+});
+const cockpitGlass = new THREE.MeshStandardMaterial({
+  color: 0x1a3a5c, metalness: 0.91, roughness: 0.12,
+  emissive: 0x4080ff, emissiveIntensity: 0.45
+});
+const cockpitGlow = new THREE.MeshBasicMaterial({
+  color: 0x80c0ff, transparent: true, opacity: 0.55
+});
+const engineRing = new THREE.MeshStandardMaterial({
+  color: 0x1a1a1a, metalness: 0.87, roughness: 0.22
+});
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.3, roughness: 0.5
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.94, roughness: 0.09,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+
+const ship = new THREE.Group();
+
+// Cascaded refinement visual hint — show "stage markers" as overlay rings
+const stageRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.5, 0.015, 8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xff8844, transparent: true, opacity: 0.35 })
+);
+stageRing.position.set(0, 0.1, 0);
+stageRing.rotation.x = Math.PI / 2;
+ship.add(stageRing);
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 14, 5, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 14), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.07,
+    bevelEnabled: true,
+    bevelThickness: 0.026,
+    bevelSize: 0.026,
+    bevelSegments: 3,
+    curveSegments: 7,
+  });
+  wingGeo.translate(0, -0.035, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  // Accent stripe
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.012, bevelEnabled: false, curveSegments: 5
+  });
+  stripeGeo.translate(0, -0.006, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.022, bevelSegments: 2, curveSegments: 5
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.012, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.006);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 17, 1, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 17), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 22), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.7, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 22, 14, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 25), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+// Idle yaw — biased to show off the side profile
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

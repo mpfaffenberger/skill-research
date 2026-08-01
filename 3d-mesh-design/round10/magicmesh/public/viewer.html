@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MagicMesh — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.25); z-index: 10; max-width: 360px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,180,255,.15); border: 1px solid rgba(120,180,255,.3); }
+  #info .accent { color: #5f8; }
+  #cot { position: fixed; top: 12px; right: 12px; background: rgba(0,0,0,.75); padding: 10px 14px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(180,255,180,.25); z-index: 10; max-width: 320px; font-size: 11px; line-height: 1.5; color: #5f8; }
+  #cot h2 { margin: 0 0 6px 0; font-size: 12px; color: #5f8; font-weight: 600; }
+  #cot .token { display: inline-block; padding: 1px 4px; margin: 1px; border-radius: 3px; background: rgba(95,255,136,.15); border: 1px solid rgba(95,255,136,.3); }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>MagicMesh — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, face tokens, MIT license"</div>
+  <div class="meta">v1 (2026) — Face tokens • Autoregressive mesh generation with chain-of-thought reasoning</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag">4K PBR</span>
+    <span class="tag accent">+ face tokens</span>
+    <span class="tag accent">+ LLM pipeline</span>
+    <span class="tag accent">+ dual mesh+splat</span>
+  </div>
+</div>
+<div id="cot">
+  <h2>Chain-of-Thought (face tokens)</h2>
+  <div>
+    <span class="token">nose_tip</span>
+    <span class="token">fuselage_cyl</span>
+    <span class="token">wing_l_sweep</span>
+    <span class="token">wing_r_sweep</span>
+    <span class="token">fin_vert_l</span>
+    <span class="token">fin_vert_r</span>
+    <span class="token">cockpit_dome</span>
+    <span class="token">engine_l</span>
+    <span class="token">engine_r</span>
+    <span class="token">intake_l</span>
+    <span class="token">intake_r</span>
+    <span class="token">nav_light_l</span>
+    <span class="token">nav_light_r</span>
+    <span class="token">dorsal_spine</span>
+    <span class="token">thruster_glow</span>
+    <span class="token">uv_pack</span>
+    <span class="token">pbr_albedo</span>
+    <span class="token">pbr_normal</span>
+    <span class="token">pbr_roughness</span>
+    <span class="token">pbr_metalness</span>
+    <span class="token">splat_export</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// NOTE: This viewer is procedural (Three.js primitives) — no real MagicMesh inference.
+// The face-token visualization is illustrative of MagicMesh's autoregressive architecture.
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ===== MagicMesh unique feature: Face tokens as LLM-pipeline tokens =====
+// Show face-token markers around the ship — each represents an autoregressive mesh token.
+
+// Face-token visualizer: small magenta/green cubes positioned at the centroid of each "face"
+// of the starfighter. They evoke the discrete-token vocabulary that MagicMesh autoregresses.
+const faceTokenGroup = new THREE.Group();
+const tokenBaseMat = new THREE.MeshBasicMaterial({
+  color: 0xff5fc8, transparent: true, opacity: 0.85
+});
+const tokenAccentMat = new THREE.MeshBasicMaterial({
+  color: 0x5fff8c, transparent: true, opacity: 0.9
+});
+
+// Hand-positioned face tokens at strategic locations
+const tokenPositions = [
+  { p: [0, 0.22, -2.05], t: 'nose_tip', accent: true },
+  { p: [0, 0.22, -1.55], t: 'fuselage_cyl', accent: false },
+  { p: [0.80, 0.20, -0.30], t: 'wing_r_sweep', accent: false },
+  { p: [-0.80, 0.20, -0.30], t: 'wing_l_sweep', accent: false },
+  { p: [0.30, 0.50, 0.95], t: 'fin_vert_r', accent: false },
+  { p: [-0.30, 0.50, 0.95], t: 'fin_vert_l', accent: false },
+  { p: [0, 0.36, -0.35], t: 'cockpit_dome', accent: true },
+  { p: [-0.23, 0.22, 1.40], t: 'engine_l', accent: true },
+  { p: [0.23, 0.22, 1.40], t: 'engine_r', accent: true },
+  { p: [-0.235, 0.22, -0.65], t: 'intake_l', accent: false },
+  { p: [0.235, 0.22, -0.65], t: 'intake_r', accent: false },
+  { p: [-1.55, 0.18, -0.62], t: 'nav_light_l', accent: false },
+  { p: [1.55, 0.18, -0.62], t: 'nav_light_r', accent: false },
+  { p: [0, 0.42, -0.15], t: 'dorsal_spine', accent: false },
+  { p: [-0.23, 0.22, 1.57], t: 'thruster_glow', accent: true },
+  { p: [0.23, 0.22, 1.57], t: 'thruster_glow', accent: true },
+  { p: [-0.5, 0.5, 0.5], t: 'uv_pack', accent: false },
+  { p: [0.5, 0.5, 0.5], t: 'pbr_albedo', accent: false },
+  { p: [0, 0.5, 1.2], t: 'pbr_normal', accent: false },
+  { p: [0, 0.5, -1.2], t: 'pbr_roughness', accent: false },
+  { p: [-1.2, 0.5, 0], t: 'pbr_metalness', accent: false },
+  { p: [1.2, 0.5, 0], t: 'splat_export', accent: true },
+];
+
+tokenPositions.forEach((tp, idx) => {
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.08, 0.08),
+    tp.accent ? tokenAccentMat : tokenBaseMat
+  );
+  cube.position.set(tp.p[0], tp.p[1], tp.p[2]);
+  faceTokenGroup.add(cube);
+
+  // Connector lines from each token to a central "vocabulary" panel
+  // (visualizing that tokens can be sent to/from an LLM context)
+});
+
+// Token vocabulary panel (right side): each token visualized as a small chip
+const vocabPanel = new THREE.Group();
+const panelMat = new THREE.LineBasicMaterial({ color: 0x80ffd0, transparent: true, opacity: 0.4 });
+
+// Draw a panel border
+const panelBorder = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6, 2.2, 0.05)),
+  new THREE.LineBasicMaterial({ color: 0x80ffd0, transparent: true, opacity: 0.6 })
+);
+panelBorder.position.set(2.5, 0.5, -1.0);
+vocabPanel.add(panelBorder);
+
+// Token chips on the panel (small wireframe boxes representing vocabulary entries)
+for (let i = 0; i < 8; i++) {
+  for (let j = 0; j < 12; j++) {
+    if ((i + j) % 3 !== 0) continue;
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 0.10, 0.05),
+      new THREE.MeshBasicMaterial({
+        color: 0x80ffd0,
+        transparent: true,
+        opacity: 0.4
+      })
+    );
+    chip.position.set(2.5 + (j - 5.5) * 0.13, 0.5 + (i - 3.5) * 0.18, -0.95);
+    vocabPanel.add(chip);
+  }
+}
+ship.add(vocabPanel);
+ship.add(faceTokenGroup);
+
+// Coordinate axes
+function addAxis(origin, dir, color, len) {
+  const geom = new THREE.BufferGeometry().setFromPoints([
+    origin,
+    origin.clone().add(dir.clone().multiplyScalar(len))
+  ]);
+  return new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+}
+const axesOrigin = new THREE.Vector3(-1.8, 1.5, -0.8);
+ship.add(addAxis(axesOrigin, new THREE.Vector3(1,0,0), 0xff4060, 0.6));
+ship.add(addAxis(axesOrigin, new THREE.Vector3(0,1,0), 0x40ff60, 0.6));
+ship.add(addAxis(axesOrigin, new THREE.Vector3(0,0,1), 0x4090ff, 0.6));
+
+// Origin marker
+const originMarker = new THREE.Mesh(
+  new THREE.BoxGeometry(0.10, 0.10, 0.10),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+originMarker.position.set(0, 0, 0);
+ship.add(originMarker);
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.030,
+    bevelSize: 0.030,
+    bevelSegments: 4,
+    curveSegments: 8,
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.014, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.007);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  // Slow rotation of the token vocabulary panel
+  vocabPanel.rotation.y += 0.002;
+  // Subtle token "breathing" pulse
+  faceTokenGroup.children.forEach((tok, i) => {
+    tok.scale.setScalar(1.0 + Math.sin(t * 2 + i * 0.4) * 0.15);
+  });
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

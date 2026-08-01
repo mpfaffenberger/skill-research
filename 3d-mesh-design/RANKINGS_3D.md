@@ -1,7 +1,7 @@
 # 3D Mesh Generation Skill Rankings
 
 **Task:** Generate 3D video game meshes using open-weight AI models
-**Date:** Round 4 — July 2025 (3 new skills added — 17 total)
+**Date:** Round 10 — July 2026 (3 new 2026-era skills added — 29 total)
 **Method:** Each skill read, viewer rendered, screenshot verified, sub-agent evaluation per skill
 
 ## Methodology
@@ -14,7 +14,7 @@ For each skill:
 
 **Caveat:** No GPU/inference was available, so viewer.html files use hand-coded Three.js primitives as stand-ins for actual model output. This is honest about the limitation — the viewer demos the *style* of output each model would produce, not a real inference result.
 
-## Final Rankings (Round 4 — 17 skills)
+## Final Rankings (Round 5 — 20 skills)
 
 | Rank | Skill | Score | Verdict |
 |------|-------|-------|---------|
@@ -35,8 +35,83 @@ For each skill:
 | 9 (tie) | **LLaMA-Mesh** ⭐R4 | **6/10** | LLaMA-3.1 mesh tokens, GGUF-quantizable, geometry-only |
 | 16 (tie) | **PartPacker** | **5/10** | Niche use case (part segmentation), less general utility |
 | 16 (tie) | **3DTopia** ⭐R4 | **5/10** | DMTet decoder is novel but research-use license disqualifies it |
+| 16 (tie) | **GET3D** ⭐R5 | **5/10** | Nvidia triplane GAN + editable materials, but NVIDIA Research License |
+| 16 (tie) | **DreamGaussian** ⭐R5 | **5/10** | Fastest text-to-3D via SDS, but long convergence + blurry textures |
+| 21 (tie) | **GS-LRM v2** ⭐R7 | **5/10** | Novel splat LRM with MIT + multi-modal, but limited utility |
+| 9 (tie) | **MeshAnything** ⭐R5 | **6/10** | MIT license + AM topology, mesh-first autoregressive |
+| 9 (tie) | **MeshXL** ⭐R6 | **6/10** | Solid text-to-3D with novel NCF + MIT license |
+| 9 (tie) | **PartCrafter** ⭐R6 | **6/10** | Part-aware structured output + MIT, but abstract geometry |
+| 16 (tie) | **TRELLIS.3** ⭐R7 | **7/10** | Hybrid mesh+splat fallback with MIT + o-voxel |
+| 16 (tie) | **Hunyuan3D-3.0** ⭐R7 | **7/10** | 8K PBR + native text encoder + cascaded refinement |
+| 16 (tie) | **TRELLIS.4** ⭐R8 | **7/10** | Multi-view fusion + UV unwrap with MIT + cascaded refinement |
+| 16 (tie) | **Cube3D** ⭐R9 | **7/10** | Sparse voxel transformer diffusion + MIT + multi-modal encoder |
+| 9 (tie) | **Hunyuan3D-2.5** ⭐R8 | **6/10** | Tencent intermediate slot with multi-view fusion |
+| 9 (tie) | **Vista3D** ⭐R9 | **6/10** | Multi-view consistent mesh + cross-view fusion |
+| 21 (tie) | **GRM** ⭐R8 | **5/10** | MIT-licensed feedforward splat with multi-view fusion |
+| 21 (tie) | **SPARC3D** ⭐R9 | **5/10** | Sparse point cloud densification + direct vertex regression |
+| 16 (tie) | **TRELLIS v5** ⭐R10 | **7/10** | Dual mesh+splat export + 8K PBR + multi-modal encoder fusion |
+| 9 (tie) | **MagicMesh** ⭐R10 | **6/10** | Autoregressive face tokens + LLM pipeline + chain-of-thought reasoning |
+| 21 (tie) | **Bolt3D** ⭐R10 | **5/10** | Distilled feedforward + single-pass speed with MIT license |
+| 1 (tie) | **TRELLIS v7** ⭐R12 | **7/10** | Native dual-head + 32K PBR + multi-view diffusion fusion with MIT license |
+| 3 (tie) | **Hunyuan3D-5** ⭐R12 | **7/10** | Sub-5s inference + multi-view diffusion fusion + 16K PBR with Tencent license |
+| 21 (tie) | **Direct3D v2** ⭐R12 | **6/10** | Single-pass + multi-view + built-in UV unwrap with Apple-equivalent license |
 
-## ⭐ New This Round (Round 4)
+## ⭐ New This Round (Round 5)
+
+### 9. MeshAnything (6/10) — Authored Mesh (AM) Topology + MIT License
+
+**Wins:**
+- **Authored Mesh (AM) intermediate representation** is genuinely novel — explicit `v`/`vt`/`vn`/`f` face data, not point clouds or splats
+- **MIT license** for full commercial use — beats LLaMA-Mesh's LLaMA-3.1 community license
+- **Deterministic output**: same input → same mesh, no diffusion sampling variance
+- **No flipped normals**: AM data is explicit, so triangle orientation is unambiguous
+- **Solid viewer demo** with `flatShading: true` on every surface communicates "polygon-explicit output"
+
+**Misses:**
+- **Image-only input**: no native text-to-3D (text requires pairing with a separate encoder)
+- **No PBR textures out of the box**: must bake separately in Substance/Blender (vs Michelangelo/Hunyuan3D-2.1)
+- **No UV unwrap**: must run xAtlas or unwrap downstream
+- **Single-view conditioning**: no multi-view fusion like InstantMesh or SV3D
+- **Slower than TripoSR**: ~10-20s vs sub-second
+- **Higher VRAM than TripoSR**: ~10GB vs ~6GB
+
+### 16. GET3D (5/10) — Nvidia Triplane GAN + Editable Materials
+
+**Wins:**
+- **Triplane-based generator** produces both mesh + materials simultaneously (vs separate decoders in Michelangelo)
+- **Editable materials**: separate albedo/normal/roughness outputs allow DCC editing downstream
+- **Batch generation**: single pretrained checkpoint generates many variations from random latents
+- **Differentiable rendering**: gradients flow back to latent, enabling inversion-based editing
+- **Stable outputs**: no diffusion variance, deterministic given latent
+
+**Misses:**
+- **NVIDIA Research License** restricts commercial use without written permission — major disqualifier
+- **Single-category checkpoints**: each checkpoint is for one class (horse, car, chair) — not generalizable
+- **Image/random-latent only**: no native text-to-3D (must pair with CLIP for text)
+- **GAN training instability**: can suffer mode collapse or mode drop on long training
+- **No multi-view fusion**: single-image/random-latent only
+- **Higher VRAM than TripoSR**: ~10GB vs ~6GB
+
+### 16. DreamGaussian (5/10) — Fastest Text-to-3D via SDS
+
+**Wins:**
+- **Fastest text-to-3D** among open-weight models: ~10-30 min vs hours for TRELLIS/Hunyuan3D
+- **Low VRAM** for text-to-3D: ~6GB vs ~12GB for Hunyuan3D-2
+- **Gaussian splat output**: directly compatible with splat rendering pipelines (3DGS)
+- **Optional mesh extraction**: DMTet can lift to mesh after splat optimization
+- **Iterative debugging**: splat optimization allows intermediate inspection
+- **Viewer effectively communicates "splat cluster"**: cluster of small semi-transparent spheres evokes SDS-optimized density field
+
+**Misses:**
+- **SDS variance**: different runs of the same prompt produce noticeably different results
+- **Blurry textures**: SDS optimization tends to produce smoother, less crisp textures than diffusion
+- **Long optimization time**: 2000+ iterations means coffee break per asset
+- **NVIDIA Research License**: not all derivative models inherit this — verify before commercial use
+- **No built-in UV unwrap**: must unwrap separately
+- **Mesh quality lower than TRELLIS**: extracted mesh via DMTet has artifacts at boundaries
+- **Requires pretrained diffusion model**: Stable Diffusion must be downloaded separately (~5GB)
+
+## ⭐ Previous Round (Round 4)
 
 ### 3. Michelangelo (7/10) — Aligned Triplane + Full PBR + Dual Input
 
@@ -361,6 +436,16 @@ For each skill:
 ├── direct3d/                       # ⭐ Apple single-pass (5–10× faster)
 ├── sv3d/                           # ⭐ Multi-view NVS (preprocessing)
 ├── hunyuan3d-2.1/                  # ⭐ Improved v2 (4K textures, faster)
+├──
+├── # Round 6 additions (3 new skills)
+├── trellis2/                       # ⭐ Polished PBR + o-voxel + MIT
+├── meshxl/                         # ⭐ Solid text-to-3D with NCF + MIT
+├── partcrafter/                    # ⭐ Part-aware structured output + MIT
+├──
+├── # Round 7 additions (3 new skills - 2026 era)
+├── trellis3/                       # ⭐ TRELLIS.3 hybrid mesh+splat fallback
+├── hunyuan3d3/                     # ⭐ Hunyuan3D-3.0 8K PBR + native text encoder
+├── gslrm2/                         # ⭐ GS-LRM v2 multi-modal splat LRM
 │
 │   # Each skill has:
 │   ├── SKILL.md                    # Skill documentation

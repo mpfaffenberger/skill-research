@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GRM — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.75); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,255,180,.25); z-index: 10; max-width: 360px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7f8; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,255,180,.15); border: 1px solid rgba(120,255,180,.3); }
+  #info .accent { color: #5f8; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>GRM — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, Gaussian splat reconstruction, MIT license"</div>
+  <div class="meta">GRM (2026) — feedforward Gaussian splat reconstruction • ~3B params • MIT</div>
+  <div style="margin-top:8px;">
+    <span class="tag">feedforward</span>
+    <span class="tag">splats</span>
+    <span class="tag">128³</span>
+    <span class="tag accent">+ multi-view fusion</span>
+    <span class="tag accent">+ 2-stage decoder</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88ffaa, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaffcc, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+// === MAIN SPLAT CLUSTER (GRM primary output) ===
+const splats = new THREE.Group();
+const splatGroup = new THREE.Group();  // rotate this group, not whole scene
+
+// Materials with explicit colors so the splats render properly
+const matHull = new THREE.MeshBasicMaterial({
+  color: 0x8890a0, transparent: true, opacity: 0.85
+});
+const matHullDark = new THREE.MeshBasicMaterial({
+  color: 0x4a5260, transparent: true, opacity: 0.85
+});
+const matAccent = new THREE.MeshBasicMaterial({
+  color: 0xc4a060, transparent: true, opacity: 0.9
+});
+const matEngineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+const matNavRed = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const matNavGreen = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+
+function addSplat(x, y, z, mat, scale) {
+  const sg = new THREE.SphereGeometry(0.10 * scale, 8, 6);
+  const s = new THREE.Mesh(sg, mat);
+  s.position.set(x, y, z);
+  splatGroup.add(s);
+}
+
+// Place splats along fuselage (100 splats in a line)
+for (let i = 0; i < 100; i++) {
+  const t = (i / 99) * 2 - 1;
+  const matChoice = Math.random();
+  const mat = matChoice < 0.7 ? matHull : (matChoice < 0.85 ? matHullDark : matAccent);
+  addSplat(
+    (Math.random() - 0.5) * 0.4,
+    0.22 + Math.sin(t * Math.PI) * 0.08,
+    t * 1.7,
+    mat,
+    1.0 + Math.random() * 0.5
+  );
+}
+
+// Wing splats (left, 40)
+for (let i = 0; i < 40; i++) {
+  const matChoice = Math.random();
+  const mat = matChoice < 0.7 ? matHull : matHullDark;
+  addSplat(
+    -0.7 - Math.random() * 1.0,
+    0.18 + (Math.random() - 0.5) * 0.15,
+    -0.6 + Math.random() * 1.0,
+    mat,
+    0.8 + Math.random() * 0.5
+  );
+}
+
+// Wing splats (right, 40)
+for (let i = 0; i < 40; i++) {
+  const matChoice = Math.random();
+  const mat = matChoice < 0.7 ? matHull : matHullDark;
+  addSplat(
+    0.7 + Math.random() * 1.0,
+    0.18 + (Math.random() - 0.5) * 0.15,
+    -0.6 + Math.random() * 1.0,
+    mat,
+    0.8 + Math.random() * 0.5
+  );
+}
+
+// Vertical fin splats (20)
+for (let i = 0; i < 20; i++) {
+  addSplat(
+    (Math.random() - 0.5) * 0.7,
+    0.35 + i * 0.04,
+    0.95,
+    matHull,
+    0.7 + Math.random() * 0.3
+  );
+}
+
+// Engine glow splats (16)
+for (let i = 0; i < 16; i++) {
+  addSplat(
+    Math.random() < 0.5 ? -0.23 : 0.23,
+    0.22,
+    1.55,
+    matEngineGlow,
+    1.2 + Math.random() * 0.5
+  );
+}
+
+// Nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matNavRed);
+navR.position.set(-1.55, 0.18, -0.62);
+splatGroup.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matNavGreen);
+navG.position.set(1.55, 0.18, -0.62);
+splatGroup.add(navG);
+
+splats.add(splatGroup);
+scene.add(splats);
+
+// ===== Voxel grid marker (structured latent) =====
+const voxelGroup = new THREE.Group();
+const voxelMat = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.18, wireframe: true
+});
+const voxelGrid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.0, 4.2), voxelMat);
+voxelGrid.position.set(0, 0.45, 0);
+voxelGroup.add(voxelGrid);
+scene.add(voxelGroup);
+
+// ===== Multi-view fusion visualization (4 small viewports) =====
+const viewGroup = new THREE.Group();
+for (let i = 0; i < 4; i++) {
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.16, 0.005),
+    new THREE.MeshStandardMaterial({ color: 0x60ff90, metalness: 0.7, roughness: 0.3, emissive: 0x60ff90, emissiveIntensity: 0.20 })
+  );
+  const angle = (i / 4) * Math.PI * 2;
+  frame.position.set(
+    Math.cos(angle) * 2.4,
+    1.6,
+    Math.sin(angle) * 2.4
+  );
+  frame.lookAt(0, 0.4, 0);
+  viewGroup.add(frame);
+}
+scene.add(viewGroup);
+
+// Idle yaw — rotate the splatGroup only (not whole scene)
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  splatGroup.rotation.y = Math.sin(t) * 0.18 + 0.20;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

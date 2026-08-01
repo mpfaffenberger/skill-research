@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hunyuan3D-4.0 — Wing Commander Hellcat V</title>
+<style>
+  body { margin: 0; background: #0a0a14; overflow: hidden; font-family: ui-monospace, monospace; color: #fff; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(0,0,0,.78); padding: 12px 16px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(120,180,255,.25); z-index: 10; max-width: 380px; }
+  #info h1 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; color: #7df; }
+  #info .meta { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+  #info .tag { display: inline-block; font-size: 10px; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: rgba(120,180,255,.15); border: 1px solid rgba(120,180,255,.3); }
+  #info .accent { color: #fc6; }
+  #info .tencent { color: #6cf; }
+  #info .gold { color: #fc6; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="info">
+  <h1>Hunyuan3D-4.0 — Hellcat V (F-54)</h1>
+  <div>Prompt: "Wing Commander Hellcat V starfighter, multi-view diffusion fusion, native text encoder, 16K PBR"</div>
+  <div class="meta">v4 (2026) — Multi-view fusion • Native CLIP-T5-XXL encoder • 16K PBR • Tencent Hunyuan3D license</div>
+  <div style="margin-top:8px;">
+    <span class="tag">albedo</span>
+    <span class="tag">normal</span>
+    <span class="tag">roughness</span>
+    <span class="tag">metalness</span>
+    <span class="tag">+ multi-view diffusion fusion</span>
+    <span class="tag accent">+ CLIP-T5-XXL text encoder</span>
+    <span class="tag accent">+ 16K PBR textures</span>
+    <span class="tag tencent">+ Tencent Hunyuan3D license</span>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// NOTE: This viewer is procedural (Three.js primitives) — no real Hunyuan3D-4.0 inference.
+// It visualizes the unique capability stack: multi-view diffusion fusion + native text encoder + 16K PBR.
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a14);
+scene.fog = new THREE.Fog(0x0a0a14, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(3.5, 1.4, 4.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaaccff, 0.3);
+fill.position.set(0, -3, 4);
+scene.add(fill);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+controls.maxDistance = 10;
+
+const hull = new THREE.MeshStandardMaterial({
+  color: 0x88909a, metalness: 0.62, roughness: 0.32
+});
+const accentMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.28, roughness: 0.48
+});
+const darkMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.4, roughness: 0.85
+});
+const nozzleMat = new THREE.MeshStandardMaterial({
+  color: 0x222628, metalness: 0.85, roughness: 0.30
+});
+const canopyMat = new THREE.MeshStandardMaterial({
+  color: 0x4a90c8, metalness: 0.95, roughness: 0.06,
+  emissive: 0x4080ff, emissiveIntensity: 0.35
+});
+const navLightPort = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+const navLightStbd = new THREE.MeshBasicMaterial({ color: 0x33ff66 });
+const engineGlow = new THREE.MeshBasicMaterial({
+  color: 0x40e0ff, transparent: true, opacity: 0.95
+});
+
+const ship = new THREE.Group();
+
+// ============================================================
+// Hunyuan3D-4.0 unique feature: TRIPLANE representation
+// (replaces TRELLIS's SLAT voxel cage with three orthogonal triplanes)
+// ============================================================
+const triplaneGroup = new THREE.Group();
+const triplaneMatXY = new THREE.LineBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: 0.55 });
+const triplaneMatXZ = new THREE.LineBasicMaterial({ color: 0x60e0ff, transparent: true, opacity: 0.55 });
+const triplaneMatYZ = new THREE.LineBasicMaterial({ color: 0x80a0ff, transparent: true, opacity: 0.55 });
+
+function addTriplaneQuad(size, mat) {
+  const half = size / 2;
+  const geom = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-half, -half, 0), new THREE.Vector3( half, -half, 0),
+    new THREE.Vector3( half, -half, 0), new THREE.Vector3( half,  half, 0),
+    new THREE.Vector3( half,  half, 0), new THREE.Vector3(-half,  half, 0),
+    new THREE.Vector3(-half,  half, 0), new THREE.Vector3(-half, -half, 0),
+  ]);
+  const lines = new THREE.LineSegments(geom, mat);
+  triplaneGroup.add(lines);
+  return lines;
+}
+
+const tpXY = addTriplaneQuad(2.4, triplaneMatXY);
+const tpXZ = addTriplaneQuad(2.4, triplaneMatXZ);
+const tpYZ = addTriplaneQuad(2.4, triplaneMatYZ);
+
+// Orient the three triplanes (XY, XZ, YZ) to intersect at center
+tpXY.rotation.x = 0;  // lies in XY plane (Z normal)
+tpXZ.rotation.x = Math.PI / 2;  // rotate to lie in XZ plane (Y normal)
+tpYZ.rotation.y = Math.PI / 2;  // rotate to lie in YZ plane (X normal)
+
+ship.add(triplaneGroup);
+
+// ============================================================
+// FEATURE 1: Multi-view camera frustums (2-8 calibrated views)
+// Each frustum is a wireframe pyramid showing the camera field of view.
+// Color: cyan/blue (0x40c0ff family)
+// ============================================================
+const frustumGroup = new THREE.Group();
+const frustumMat = new THREE.LineBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: 0.7 });
+const frustumMatDim = new THREE.LineBasicMaterial({ color: 0x2080c0, transparent: true, opacity: 0.45 });
+
+function buildFrustum(cameraPos, targetPos, size, mat) {
+  const group = new THREE.Group();
+  // Camera body as a small box at the origin
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(size * 0.6, size * 0.6, size * 0.4),
+    new THREE.MeshBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: 0.85 })
+  );
+  group.add(body);
+
+  // Four pyramid edges going outward to make a "view cone"
+  const apex = new THREE.Vector3(0, 0, 0);
+  const corners = [
+    new THREE.Vector3(-size, -size, -size * 1.8),
+    new THREE.Vector3( size, -size, -size * 1.8),
+    new THREE.Vector3( size,  size, -size * 1.8),
+    new THREE.Vector3(-size,  size, -size * 1.8),
+  ];
+  const edges = [];
+  for (const c of corners) {
+    edges.push(apex.x, apex.y, apex.z, c.x, c.y, c.z);
+  }
+  // Frame at far plane
+  edges.push(corners[0].x, corners[0].y, corners[0].z, corners[1].x, corners[1].y, corners[1].z);
+  edges.push(corners[1].x, corners[1].y, corners[1].z, corners[2].x, corners[2].y, corners[2].z);
+  edges.push(corners[2].x, corners[2].y, corners[2].z, corners[3].x, corners[3].y, corners[3].z);
+  edges.push(corners[3].x, corners[3].y, corners[3].z, corners[0].x, corners[0].y, corners[0].z);
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3));
+  const lines = new THREE.LineSegments(geom, mat);
+  group.add(lines);
+
+  // Position the group at cameraPos and orient toward targetPos
+  const dir = new THREE.Vector3().subVectors(targetPos, cameraPos);
+  const len = dir.length();
+  dir.normalize();
+  group.position.copy(cameraPos);
+  // Build a rotation so that local -Z points toward the target
+  const lookAtMatrix = new THREE.Matrix4().lookAt(cameraPos, targetPos, new THREE.Vector3(0, 1, 0));
+  group.quaternion.setFromRotationMatrix(lookAtMatrix);
+  // After lookAt, local +Z faces away — flip so cone extends toward target (which is along -Z of camera)
+  group.rotateY(Math.PI);
+  return group;
+}
+
+// Define calibrated view positions around the ship
+const targetPoint = new THREE.Vector3(0, 0.22, 0);
+const viewPositions = [
+  // Front-right high
+  { pos: new THREE.Vector3( 2.8,  1.6,  2.0), size: 1.4 },
+  // Front-left high
+  { pos: new THREE.Vector3(-2.8,  1.6,  2.0), size: 1.4 },
+  // Side right
+  { pos: new THREE.Vector3( 3.4,  0.5,  0.0), size: 1.2 },
+  // Side left
+  { pos: new THREE.Vector3(-3.4,  0.5,  0.0), size: 1.2 },
+  // Rear high
+  { pos: new THREE.Vector3( 0.0,  1.8, -2.8), size: 1.4 },
+  // Rear low
+  { pos: new THREE.Vector3( 0.0, -0.5, -2.4), size: 1.2 },
+];
+
+const frustums = [];
+viewPositions.forEach((vp, idx) => {
+  const isAccent = (idx % 2 === 0);
+  const f = buildFrustum(vp.pos, targetPoint, vp.size, isAccent ? frustumMat : frustumMatDim);
+  frustumGroup.add(f);
+  frustums.push(f);
+});
+ship.add(frustumGroup);
+
+// ============================================================
+// FEATURE 1b: Multi-view fusion arrows (visualizing backside consistency)
+// Lines from each camera frustum converging on the ship center
+// ============================================================
+const arrowGroup = new THREE.Group();
+const arrowMat = new THREE.LineBasicMaterial({ color: 0x80e0ff, transparent: true, opacity: 0.5 });
+
+viewPositions.forEach((vp) => {
+  const startP = new THREE.Vector3().copy(vp.pos).add(new THREE.Vector3(0, 0, 0).sub(vp.pos).normalize().multiplyScalar(0.7));
+  const midP = new THREE.Vector3().lerpVectors(startP, targetPoint, 0.5);
+  const endP = targetPoint.clone();
+
+  // Curved-ish arrow via two segments
+  const geom = new THREE.BufferGeometry().setFromPoints([startP, midP, endP]);
+  const line = new THREE.Line(geom, arrowMat);
+  arrowGroup.add(line);
+
+  // Tiny arrowhead at the end (a small cone pointing toward ship)
+  const arrowDir = new THREE.Vector3().subVectors(endP, midP).normalize();
+  const arrowTip = endP.clone().add(arrowDir.clone().multiplyScalar(-0.08));
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.04, 0.10, 6),
+    new THREE.MeshBasicMaterial({ color: 0x80e0ff, transparent: true, opacity: 0.85 })
+  );
+  cone.position.copy(endP);
+  cone.lookAt(endP.clone().add(arrowDir));
+  cone.rotateX(Math.PI / 2);
+  arrowGroup.add(cone);
+});
+ship.add(arrowGroup);
+
+// ============================================================
+// FEATURE 2: Native CLIP-T5-XXL text encoder visualization
+// A floating text encoder module with T-tokens emanating outward.
+// Color: gold/amber (0xc4a060 family)
+// ============================================================
+const tokenGroup = new THREE.Group();
+const tokenMat = new THREE.MeshStandardMaterial({
+  color: 0xc4a060, metalness: 0.4, roughness: 0.3,
+  emissive: 0xc4a060, emissiveIntensity: 0.4
+});
+const tokenBaseMat = new THREE.MeshStandardMaterial({
+  color: 0x2a2010, metalness: 0.6, roughness: 0.6
+});
+
+// Place the encoder clearly above-and-front-left of the ship, in plain view
+const ENCODER_POS = new THREE.Vector3(-2.0, 1.7, 1.6);
+
+// Encoder base — a larger gold sphere representing the text encoder module
+const encoderBase = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 16),
+  tokenMat
+);
+encoderBase.position.copy(ENCODER_POS);
+tokenGroup.add(encoderBase);
+
+// Encoder label ring (gold torus around the base — the "encoder module" frame)
+const encoderRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.38, 0.025, 8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xc4a060, transparent: true, opacity: 0.85 })
+);
+encoderRing.position.copy(ENCODER_POS);
+encoderRing.rotation.x = Math.PI / 2;
+tokenGroup.add(encoderRing);
+
+// Second perpendicular ring to give the encoder a "gyroscope" feel
+const encoderRing2 = new THREE.Mesh(
+  new THREE.TorusGeometry(0.42, 0.018, 8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.6 })
+);
+encoderRing2.position.copy(ENCODER_POS);
+tokenGroup.add(encoderRing2);
+
+// Build a small canvas texture for the "T" label on each token
+const tLabelCanvas = document.createElement('canvas');
+tLabelCanvas.width = 64;
+tLabelCanvas.height = 64;
+const tCtx = tLabelCanvas.getContext('2d');
+tCtx.fillStyle = '#c4a060';
+tCtx.fillRect(0, 0, 64, 64);
+tCtx.fillStyle = '#1a1410';
+tCtx.font = 'bold 48px ui-monospace, monospace';
+tCtx.textAlign = 'center';
+tCtx.textBaseline = 'middle';
+tCtx.fillText('T', 32, 34);
+const tLabelTex = new THREE.CanvasTexture(tLabelCanvas);
+tLabelTex.colorSpace = THREE.SRGBColorSpace;
+
+// Six-faced material so the "T" appears on all sides of each token
+const tokenLabelMat = new THREE.MeshBasicMaterial({ map: tLabelTex });
+const tokenLabelMatArray = [
+  tokenLabelMat, tokenLabelMat, tokenLabelMat,
+  tokenLabelMat, tokenLabelMat, tokenLabelMat
+];
+
+function makeToken(pos, scale, delay) {
+  const token = new THREE.Mesh(
+    new THREE.BoxGeometry(scale, scale, scale),
+    tokenLabelMatArray
+  );
+  token.position.copy(pos);
+  token.userData = { delay, basePos: pos.clone() };
+  tokenGroup.add(token);
+  return token;
+}
+
+// Generate 8 tokens in a tight cluster around the encoder
+const tokens = [];
+for (let i = 0; i < 8; i++) {
+  const angle = (i / 8) * Math.PI * 2;
+  const radius = 0.60 + (i % 3) * 0.12;
+  const pos = new THREE.Vector3(
+    ENCODER_POS.x + Math.cos(angle) * radius,
+    ENCODER_POS.y + (i % 2 === 0 ? 0.18 : -0.18) + Math.sin(i * 1.7) * 0.10,
+    ENCODER_POS.z + Math.sin(angle) * radius
+  );
+  const t = makeToken(pos, 0.18, i * 0.13);
+  tokens.push(t);
+}
+
+// A few "stragglers" further away (text → image tokens projected)
+for (let i = 0; i < 5; i++) {
+  const angle = (i / 5) * Math.PI * 2 + 0.5;
+  const radius = 1.20 + i * 0.20;
+  const pos = new THREE.Vector3(
+    ENCODER_POS.x + Math.cos(angle) * radius,
+    ENCODER_POS.y + Math.sin(i * 2.3) * 0.30 - 0.15,
+    ENCODER_POS.z + Math.sin(angle) * radius
+  );
+  const t = makeToken(pos, 0.13, 0.6 + i * 0.10);
+  tokens.push(t);
+}
+
+scene.add(tokenGroup);
+
+// ============================================================
+// FEATURE 3 & 4: 16K PBR + Tencent Hunyuan3D license indicators
+// (rendered as overlay elements — handled by HTML, but we also add small in-scene markers)
+// ============================================================
+
+// "16K" plate near the ship base — a small golden plaque
+const sixteenKGeo = new THREE.PlaneGeometry(0.5, 0.20);
+const sixteenKCanvas = document.createElement('canvas');
+sixteenKCanvas.width = 256;
+sixteenKCanvas.height = 96;
+const ctx = sixteenKCanvas.getContext('2d');
+ctx.fillStyle = '#1a1a24';
+ctx.fillRect(0, 0, 256, 96);
+ctx.strokeStyle = '#c4a060';
+ctx.lineWidth = 4;
+ctx.strokeRect(4, 4, 248, 88);
+ctx.fillStyle = '#c4a060';
+ctx.font = 'bold 56px ui-monospace, monospace';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('16K PBR', 128, 50);
+const sixteenKTexture = new THREE.CanvasTexture(sixteenKCanvas);
+sixteenKTexture.colorSpace = THREE.SRGBColorSpace;
+const sixteenKPlate = new THREE.Mesh(
+  sixteenKGeo,
+  new THREE.MeshBasicMaterial({ map: sixteenKTexture, transparent: true, side: THREE.DoubleSide })
+);
+sixteenKPlate.position.set(-1.7, 0.10, 1.4);
+sixteenKPlate.rotation.y = -0.4;
+scene.add(sixteenKPlate);
+
+// "Tencent" plate — teal text
+const tencentCanvas = document.createElement('canvas');
+tencentCanvas.width = 256;
+tencentCanvas.height = 80;
+const tctx = tencentCanvas.getContext('2d');
+tctx.fillStyle = '#0a1a24';
+tctx.fillRect(0, 0, 256, 80);
+tctx.strokeStyle = '#0078d4';
+tctx.lineWidth = 4;
+tctx.strokeRect(4, 4, 248, 72);
+tctx.fillStyle = '#0078d4';
+tctx.font = 'bold 32px ui-monospace, monospace';
+tctx.textAlign = 'center';
+tctx.textBaseline = 'middle';
+tctx.fillText('Tencent', 128, 28);
+tctx.fillStyle = '#80c0ff';
+tctx.font = '20px ui-monospace, monospace';
+tctx.fillText('Hunyuan3D License', 128, 60);
+const tencentTexture = new THREE.CanvasTexture(tencentCanvas);
+tencentTexture.colorSpace = THREE.SRGBColorSpace;
+const tencentPlate = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.85, 0.27),
+  new THREE.MeshBasicMaterial({ map: tencentTexture, transparent: true, side: THREE.DoubleSide })
+);
+tencentPlate.position.set(1.95, 0.18, 1.6);
+tencentPlate.rotation.y = 0.4;
+scene.add(tencentPlate);
+
+// Coordinate axis triad (multi-modal encoder fusion — visible "input layer" markers)
+function addAxis(origin, dir, color, len) {
+  const geom = new THREE.BufferGeometry().setFromPoints([
+    origin,
+    origin.clone().add(dir.clone().multiplyScalar(len))
+  ]);
+  return new THREE.Line(geom, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+}
+const axesOrigin = new THREE.Vector3(-2.2, 1.5, 2.0);
+scene.add(addAxis(axesOrigin, new THREE.Vector3(1,0,0), 0xff4060, 0.6));
+scene.add(addAxis(axesOrigin, new THREE.Vector3(0,1,0), 0x40ff60, 0.6));
+scene.add(addAxis(axesOrigin, new THREE.Vector3(0,0,1), 0x4090ff, 0.6));
+
+// Origin marker
+const originMarker = new THREE.Mesh(
+  new THREE.BoxGeometry(0.10, 0.10, 0.10),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+originMarker.position.set(0, 0, 0);
+scene.add(originMarker);
+
+// Forward nose section
+const noseGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.75, 16, 6, false);
+const nose = new THREE.Mesh(noseGeo, hull);
+nose.rotation.x = Math.PI / 2;
+nose.position.set(0, 0.22, -1.55);
+ship.add(nose);
+
+const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.5, 16), hull);
+noseTip.rotation.x = -Math.PI / 2;
+noseTip.position.set(0, 0.22, -2.05);
+ship.add(noseTip);
+
+// Swept wings
+function buildSweptWing(side) {
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(1.55, -0.55);
+    shape.lineTo(1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  } else {
+    shape.moveTo(0.0,  0.35);
+    shape.lineTo(-1.55, -0.55);
+    shape.lineTo(-1.55, -0.85);
+    shape.lineTo(0.0,  -0.30);
+    shape.lineTo(0.0,  0.35);
+  }
+
+  const wingGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.030,
+    bevelSize: 0.030,
+    bevelSegments: 4,
+    curveSegments: 8,
+  });
+  wingGeo.translate(0, -0.04, 0);
+  wingGeo.rotateX(Math.PI / 2);
+
+  const wing = new THREE.Mesh(wingGeo, hull);
+  wing.position.set(side * 0.22, 0.18, -0.05);
+  ship.add(wing);
+
+  // Accent stripe
+  const stripeShape = new THREE.Shape();
+  if (side > 0) {
+    stripeShape.moveTo(0.10, 0.32);
+    stripeShape.lineTo(1.40, -0.50);
+    stripeShape.lineTo(1.40, -0.65);
+    stripeShape.lineTo(0.10, -0.20);
+    stripeShape.lineTo(0.10, 0.32);
+  } else {
+    stripeShape.moveTo(-0.10, 0.32);
+    stripeShape.lineTo(-1.40, -0.50);
+    stripeShape.lineTo(-1.40, -0.65);
+    stripeShape.lineTo(-0.10, -0.20);
+    stripeShape.lineTo(-0.10, 0.32);
+  }
+  const stripeGeo = new THREE.ExtrudeGeometry(stripeShape, {
+    depth: 0.014, bevelEnabled: false, curveSegments: 6
+  });
+  stripeGeo.translate(0, -0.007, 0);
+  stripeGeo.rotateX(Math.PI / 2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(side * 0.22, 0.10, -0.05);
+  ship.add(stripe);
+
+  return wing;
+}
+buildSweptWing(-1);
+buildSweptWing(+1);
+
+// Wing-tip nav lights
+const navR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightPort);
+navR.position.set(-1.55, 0.18, -0.62);
+ship.add(navR);
+const navG = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), navLightStbd);
+navG.position.set(1.55, 0.18, -0.62);
+ship.add(navG);
+
+// Twin vertical stabilizers
+function makeFin(side) {
+  const finShape = new THREE.Shape();
+  finShape.moveTo(-0.04, 0);
+  finShape.lineTo(0.04, 0);
+  finShape.lineTo(0.04, 0.65);
+  finShape.lineTo(0.0, 0.85);
+  finShape.lineTo(-0.04, 0.65);
+  finShape.lineTo(-0.04, 0);
+
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.55, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 6
+  });
+  finGeo.translate(0, 0, -0.275);
+  const fin = new THREE.Mesh(finGeo, hull);
+  fin.position.set(side * 0.30, 0.20, 0.95);
+  fin.rotation.y = -side * 0.10;
+  fin.rotation.z = side * 0.12;
+  ship.add(fin);
+
+  const stripeFinShape = new THREE.Shape();
+  stripeFinShape.moveTo(-0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.10);
+  stripeFinShape.lineTo(0.045, 0.45);
+  stripeFinShape.lineTo(0.0, 0.65);
+  stripeFinShape.lineTo(-0.045, 0.45);
+  stripeFinShape.lineTo(-0.045, 0.10);
+  const stripeFinGeo = new THREE.ExtrudeGeometry(stripeFinShape, {
+    depth: 0.014, bevelEnabled: false
+  });
+  stripeFinGeo.translate(0, 0, -0.007);
+  const stripeFin = new THREE.Mesh(stripeFinGeo, accentMat);
+  stripeFin.position.set(side * 0.31, 0.20, 1.20);
+  stripeFin.rotation.y = -side * 0.10;
+  stripeFin.rotation.z = side * 0.12;
+  ship.add(stripeFin);
+  return fin;
+}
+makeFin(-1);
+makeFin(+1);
+
+// Twin engine nozzles
+function makeEngine(xOff) {
+  const g = new THREE.Group();
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.30, 18, 2, true), nozzleMat);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(xOff, 0.22, 1.40);
+  g.add(nozzle);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 18), darkMat);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.set(xOff, 0.22, 1.52);
+  g.add(throat);
+
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.135, 24), engineGlow);
+  core.position.set(xOff, 0.22, 1.57);
+  g.add(core);
+
+  const pl = new THREE.PointLight(0x66ddff, 1.8, 3.5, 2);
+  pl.position.set(xOff, 0.22, 1.75);
+  g.add(pl);
+  return g;
+}
+ship.add(makeEngine(-0.23));
+ship.add(makeEngine(+0.23));
+
+// Cockpit canopy
+const canopyGeo = new THREE.SphereGeometry(0.20, 24, 16, 0, Math.PI*2, 0, Math.PI/2);
+const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+canopy.position.set(0, 0.36, -0.35);
+canopy.scale.set(1.05, 0.5, 1.7);
+ship.add(canopy);
+
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.018, 8, 28), darkMat);
+frame.position.set(0, 0.36, -0.35);
+frame.scale.set(1.05, 0.18, 1.7);
+frame.rotation.x = Math.PI / 2;
+ship.add(frame);
+
+// Forward intake vents
+function makeIntake(side) {
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.50), darkMat);
+  v.position.set(side * 0.235, 0.22, -0.65);
+  return v;
+}
+ship.add(makeIntake(-1));
+ship.add(makeIntake(+1));
+
+// Dorsal spine accent
+const spineAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 1.6), accentMat);
+spineAccent.position.set(0, 0.42, -0.15);
+ship.add(spineAccent);
+
+scene.add(ship);
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.0035;
+  ship.rotation.y = Math.sin(t) * 0.18 + 0.20;
+
+  // Subtle token "breathing"
+  for (const tok of tokens) {
+    const base = tok.userData.basePos;
+    const d = tok.userData.delay;
+    tok.position.y = base.y + Math.sin(t * 1.3 + d * 5) * 0.025;
+    tok.rotation.x = Math.sin(t * 0.9 + d * 3) * 0.4;
+    tok.rotation.y = Math.cos(t * 0.7 + d * 2) * 0.4;
+  }
+  // Token base sphere gentle pulse
+  const s = 1 + Math.sin(t * 1.8) * 0.04;
+  encoderBase.scale.set(s, s, s);
+  // Spin the encoder ring slowly
+  encoderRing.rotation.z = t * 0.3;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  const mob = innerWidth < 600;
+  camera.position.set(mob ? -2.4 : -3.2, mob ? 2.6 : 1.4, mob ? 9.0 : 5.0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
