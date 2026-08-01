@@ -2,11 +2,11 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01 (updated with Round 16)
+**Date:** 2026-08-01 (updated with Round 17)
 
 ---
 
-## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16)
+## Rankings Summary (Combined — Round 1 + Round 14 + Round 15 + Round 16 + Round 17)
 
 | Rank | Skill | Source | Total | Round | Verdict |
 |---|---|---|---|---|---|
@@ -30,7 +30,7 @@
 | 18 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **69/100** | R14 | 5-path classification system, recipe library for common effects |
 | 19 | **web-shaders** | skill-marketplace | **68/100** | R14 | Best platform matrix + pitfall coverage, but asks before writing code |
 | 20 | **shader-artist** | generative-art-pack | **65/100** | R14 | Direct dissolve coverage, GLSL+TSL dual-platform, but brutally brief (728 tokens) |
-| 21 | **shaderbase-skills** | skill-marketplace | **57/100** | R14 | Modular GLSL toolkit — all building blocks present, no composition guide |
+| 21 | **shaderbase-skills (old)** | skill-marketplace | **57/100** | R14 | MODULAR GLSL toolkit — OVERRIDDEN by R17 upgrade |
 | 22 | **shader-graph-best-practices** | Cyanilux/NiloCat | **46/100** | R14 | Unity Shader Graph node guidance, mobile perf expert, but not code-producing |
 | 23 | **replicate-shader** | otcombo | **42/100** | R14 | Novel shader reverse-engineering from URLs — needs a reference site, not text briefs |
 | 24 | **builtin-to-urp** | geuneda | **42/100** | R14 | Built-in→URP migration specialist — needs source shader file, can't author |
@@ -41,6 +41,11 @@
 | 29 | **shader-cache-optimization** | dungnotnull | **40/100** | R16 | Framework without implementation |
 | 30 | **signature-visual** | Ryan-yang125 | **30/100** | R16 | Ghost skill — all 25 referenced files missing |
 | 31 | **fluke-motion** | luthfierlmbang | **24/100** | R16 | CSS animation skill, not shader skill |
+| 32 | **sprawl** | kbo4sho | **62/100** | R17 | Agent art canvas — creative GLSL for shared living canvas (platform-locked) |
+| 33 | **devallibus/shaderbase-skills** | devallibus | **82/100** | R17 | UPGRADE of R14 entry — 8 sub-skills, 2632 lines, modular GLSL toolkit |
+| 34 | **threejs-shaders** | Hdjaudpok | **79/100** | R17 | Best Three.js shader integration — ShaderMaterial, RawShaderMaterial, onBeforeCompile |
+| 35 | **threejs-engineer** | Hdjaudpok | **76/100** | R17 | Full Three.js creative dev workflow — 4-phase methodology, scene spec JSON |
+| 36 | **texture-packing-variant-stripping** | blindfold-lordstable148 | **75/100** | R17 | Deep Unity optimization — channel packing, variant stripping, compression formats |
 
 ---
 
@@ -484,3 +489,48 @@ Brilliant converter with SkSL restriction awareness. "Change only what Flutter f
 - **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
 - **Motion/Visual Design (2):** signature-visual, fluke-motion
 - **Toolkit/Optimization (2):** shaderbase-skills, shader-cache-optimization
+
+### Round 17 Sources
+- Helios agent web search with 30+ queries for shader skills from NEW authors
+- GitHub API repository search, GitHub code search, DuckDuckGo
+- 32 unique repos discovered, 5 skills installed and tested
+- New sources: [devallibus/shaderbase-skills](https://github.com/devallibus/shaderbase-skills) (UPGRADE), [Hdjaudpok/threejs-engineer](https://github.com/Hdjaudpok/threejs-engineer), [kbo4sho/sprawl](https://github.com/kbo4sho/sprawl), [blindfold-lordstable148/unity-shader-agent-skills](https://github.com/blindfold-lordstable148/unity-shader-agent-skills)
+
+**Key finding R17:** devallibus/shaderbase-skills is a MASSIVE upgrade from the old version — jumped from 57 to 82/100. The old version had 2 thin files; the new version is an 8-module GLSL toolkit with 2,632 lines. Hdjaudpok's threejs-engineer family provides the best Three.js shader integration skill found (79/100 for the shader-specific sub-skill).
+
+**New gaps identified:**
+- No dedicated compute shader skill (GPGPU, raytracing, mesh shaders) — STILL MISSING
+- No WebGPU/WGSL shader writing skill — shastra had code but no SKILL.md
+- No dedicated post-processing pipeline skill (bloom, SSAO, DOF as a system)
+- No shader for VR/XR platforms (OpenXR, WebXR)
+- No Godot shader with compute/visual shader coverage
+
+**Category map of all 36 skills tested:**
+- **Game Engine (7):** ue-hlsl-materials, shader-programming, godot-shaders, td-glsl+td-glsl-vertex, hou-vex, gamemaker-skills, swiftui-shaders
+- **Web/Creative (8):** awwwards-motion, shader-glsl, web-shaders, web-shaders-agent-kit, shader-artist, particle-system, web-shader-extractor, sprawl
+- **Three.js (2):** threejs-shaders, threejs-engineer
+- **ASCII/Dither (2):** ascii-dither-shader, ascii-shader-tsx
+- **Unity URP (7):** urp-hlsl-templates, mobile-shader-optimization, shader-graph-best-practices, unity-shader-dev, water-fluid-shaders, webgl-shader-constraints, texture-packing-variant-stripping
+- **HLSL/Unreal (2):** hlsl-shader-skill, ue-hlsl-materials
+- **Metal/GPU Compute (2):** gpu-forge-metal, swiftui-shaders
+- **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
+- **Motion/Visual Design (2):** signature-visual, fluke-motion
+- **Toolkit/GLSL Library (2):** devallibus/shaderbase-skills, shader-cache-optimization
+
+**Updated recommendation for a complete shader skill portfolio (R17):**
+1. **ue-hlsl-materials** — Unreal Engine (authoring) - 89/100
+2. **ascii-dither-shader** — GPU dithering (GLSL/WGSL, 14 algorithms) - 90/100
+3. **ascii-shader-tsx** — React/TSX ASCII components (zero-dep) - 89/100
+4. **particle-system** — GPU particles (60k+, curl noise) - 89/100
+5. **web-shaders-agent-kit** — Full web platform matrix (GLSL/WGSL/TSL) - 87/100
+6. **unity-shader-dev** — Unity URP (116-file reference library) - 85/100
+7. **web-shader-extractor** — Reverse-engineer shaders from URLs - 84/100
+8. **awwwards-motion** — Creative web (GLSL + R3F + post-processing) - 83/100
+9. **devallibus/shaderbase-skills** — Modular GLSL toolkit (8 sub-skills) - 82/100 [UPGRADED]
+10. **threejs-shaders** — Three.js shader integration (ShaderMaterial, onBeforeCompile) - 79/100 [NEW]
+11. **threejs-engineer** — Three.js creative dev workflow - 76/100 [NEW]
+12. **urp-hlsl-templates** — Unity URP (authoring) - 78/100
+13. **mobile-shader-optimization** — Unity mobile (optimization) - 78/100
+14. **texture-packing-variant-stripping** — Unity optimization audit - 75/100 [NEW]
+15. **godot-shaders** — Godot (authoring) - 78/100
+16. **shader-glsl** — General web GLSL (standalone HTML) - 71/100
