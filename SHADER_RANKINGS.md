@@ -2,19 +2,31 @@
 
 **Test:** Write a dissolve shader with a glowing edge effect, using each skill's guidance.
 **Evaluator:** Biscuit (Code Puppy), via sub-agent code generation and review.
-**Date:** 2026-08-01
+**Date:** 2026-08-01 (updated with Round 14)
 
 ---
 
-## Rankings Summary
+## Rankings Summary (Combined — Round 1 + Round 14)
 
-| Rank | Skill | Source | Total | Verdict |
-|---|---|---|---|---|
-| 1 | **ue-hlsl-materials** | EzekielNOR | **89/100** | Deepest shader skill ever seen — linter, safety guards, exact node wiring |
-| 2 | **shader-programming** | gamedev-skills | **80/100** | Best cross-engine fundamentals, portable GLSL↔HLSL |
-| 3 | **godot-shaders** | gamedev-skills | **78/100** | Polished Godot-specific shader skill, both 2D+3D |
-| 4 | **td-glsl** + **td-glsl-vertex** | rheadsh | **75/100** | Solid TouchDesigner GLSL, TOP+MAT coverage |
-| 5 | **hou-vex** | rheadsh | **72/100** | Functional VEX for Houdini, SOP+SHOP, performance-aware |
+| Rank | Skill | Source | Total | Round | Verdict |
+|---|---|---|---|---|---|
+| 1 | **ue-hlsl-materials** | EzekielNOR | **89/100** | R1 | Deepest shader skill ever seen — linter, safety guards, exact node wiring |
+| 2 | **awwwards-motion** | skill-marketplace | **83/100** | R14 | Encyclopedic creative web reference — noise, particles, FBO, post-processing, Fresnel |
+| 3 | **shader-programming** | gamedev-skills | **80/100** | R1 | Best cross-engine fundamentals, portable GLSL↔HLSL |
+| 4 | **urp-hlsl-templates** | Cyanilux/NiloCat | **78/100** | R14 | Rock-solid URP scaffolding, SRP Batcher, Built-in→URP cheat sheet |
+| 5 | **mobile-shader-optimization** | Cyanilux/NiloCat | **78/100** | R14 | Mobile GPU architecture mastery — TBDR, Mali/Adreno/PowerVR deep dive |
+| 6 | **godot-shaders** | gamedev-skills | **78/100** | R1 | Polished Godot-specific shader skill, both 2D+3D |
+| 7 | **td-glsl** + **td-glsl-vertex** | rheadsh | **75/100** | R1 | Solid TouchDesigner GLSL, TOP+MAT coverage |
+| 8 | **hou-vex** | rheadsh | **72/100** | R1 | Functional VEX for Houdini, SOP+SHOP, performance-aware |
+| 9 | **shader-glsl** | skill-marketplace | **71/100** | R14 | Complete web GLSL with standalone HTML deliverable + seek/freeze harness |
+| 10 | **hlsl-shader-skill** | 18163623522/ue-shader-skills | **69/100** | R14 | 5-path classification system, recipe library for common effects |
+| 11 | **web-shaders** | skill-marketplace | **68/100** | R14 | Best platform matrix + pitfall coverage, but asks before writing code |
+| 12 | **shader-artist** | generative-art-pack | **65/100** | R14 | Direct dissolve coverage, GLSL+TSL dual-platform, but brutally brief (728 tokens) |
+| 13 | **shaderbase-skills** | skill-marketplace | **57/100** | R14 | Modular GLSL toolkit — all building blocks present, no composition guide |
+| 14 | **shader-graph-best-practices** | Cyanilux/NiloCat | **46/100** | R14 | Unity Shader Graph node guidance, mobile perf expert, but not code-producing |
+| 15 | **replicate-shader** | otcombo | **42/100** | R14 | Novel shader reverse-engineering from URLs — needs a reference site, not text briefs |
+| 16 | **builtin-to-urp** | geuneda | **42/100** | R14 | Built-in→URP migration specialist — needs source shader file, can't author |
+| 17 | **shadertoy-to-flutter** | skill-marketplace | **38/100** | R14 | Brilliant converter (SkSL restrictions, Flutter specifics), but can't author from scratch |
 
 ---
 
@@ -196,8 +208,161 @@ Functional VEX skill for Houdini. Covers multiple contexts (Point/Prim/Detail/Ve
 
 ---
 
+## 6. awwwards-motion (skill-marketplace) — 83/100
+
+**Source:** Skill marketplace discovery via web search
+**Installed:** `~/.code_puppy/skills/awwwards-motion/`
+**Size:** ~5.9KB SKILL.md, 20 sections
+
+Encyclopedic creative web shader reference. Covers GLSL, R3F, Three.js, post-processing, particles, Fresnel, noise, FBO, and integration with Framer Motion/GSAP. The most comprehensive creative-web shader skill found.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 8/10 | GLSL examples throughout are correct. R3F + shaderMaterial wiring well-documented |
+| 2 | Documentation Quality | 10/10 | 20 sections from fundamentals to anti-patterns. Best breadth of any skill |
+| 3 | Practical Usability | 9/10 | Complete R3F component output with Canvas, uniforms, useFrame. Drop-in ready |
+| 4 | Engine Coverage | 8/10 | R3F, Three.js, GLSL, post-processing, Framer Motion. Web-only but comprehensive |
+| 5 | Performance Awareness | 7/10 | Memoize uniforms, cap dpr, additive blending, limit for-loops. No instruction counting |
+| 6 | Pitfall Handling | 7/10 | Anti-patterns section is solid. Shader-specific pitfalls (fwidth, precision) thin |
+| 7 | Example Completeness | 9/10 | Noise, particles, FBO, post-processing, Fresnel, refraction — nearly every technique demonstrated |
+| 8 | Originality | 8/10 | Shader craft in the context of award-winning creative web design. Motion + shader + post-processing combo is unique |
+
+**Wins:**
+- Encyclopedic creative web reference with 20 sections of real code
+- 7-step workflow methodology (identify → tools → math → scaffold → implement → interactivity → polish)
+- Rich example library covering nearly every web shader technique
+
+**Misses:**
+- Dissolve not a primary focus (mentioned in scene transitions context)
+- Breadth over depth — shader content diluted by CSS glass, Framer Motion, typography
+- Zero game engine coverage
+
+---
+
+## 7. urp-hlsl-templates (Cyanilux/NiloCat) — 78/100
+
+**Source:** Based on [Cyanilux/URP_ShaderCodeTemplates](https://github.com/Cyanilux/URP_ShaderCodeTemplates) + NiloCat
+**Installed:** `~/.code_puppy/skills/urp-hlsl-templates/`
+**Size:** ~3.3KB SKILL.md + conversion cheat sheet
+
+Production-ready URP HLSL/ShaderLab templates. Enforces correct URP syntax, SRP Batcher compatibility, and includes a Built-in→URP conversion cheat sheet with 15 one-to-one mappings.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 8/10 | Enforces correct URP syntax (HLSLPROGRAM, includes, tags). Dissolve logic inferred |
+| 2 | Documentation Quality | 9/10 | Core rules, templates, cheat sheet, pitfalls, references. Very readable |
+| 3 | Practical Usability | 9/10 | Drop into Unity URP project and compiles. CBUFFER, tags, passes all correct |
+| 4 | Engine Coverage | 9/10 | Comprehensive URP coverage. Transform macros, texture macros, multi-compile |
+| 5 | Performance Awareness | 5/10 | "Mobile-ready" label. SRP Batcher awareness. No instruction counting |
+| 6 | Pitfall Handling | 8/10 | 5 common pitfalls (CBUFFER, sampler2D, ShadowCaster, DepthOnly, multi_compile) |
+| 7 | Example Completeness | 8/10 | 2 complete shader templates plus conversion cheat sheet |
+| 8 | Originality | 6/10 | Well-organized community knowledge. Not unique, but well curated |
+
+**Wins:**
+- Zero-boilerplate URP correctness — every generated shader uses right includes, macros, passes
+- SRP Batcher enforcement — CBUFFER rule is prominent and justified
+- Built-in→URP conversion table — 15 invaluable mappings
+
+**Misses:**
+- No effect-specific guidance (dissolve, glow, noise not documented)
+- Thin on performance depth (no precision guidance, instruction counting)
+- No worked dissolve example — user gets scaffolding but must write the logic
+
+---
+
+## 8. mobile-shader-optimization (Cyanilux/NiloCat) — 78/100
+
+**Source:** Based on Unity shader optimization best practices
+**Installed:** `~/.code_puppy/skills/mobile-shader-optimization/`
+**Size:** ~3.0KB SKILL.md
+
+Mobile GPU architecture mastery. Covers TBDR, Mali/Adreno/PowerVR, precision types, overdraw, baked lighting, LOD, and profiling. Best-in-class mobile shader optimization.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 7/10 | Rules produce correct optimized code. No complete shader generated |
+| 2 | Documentation Quality | 10/10 | GPU architecture deep-dive, precision mapping, checklist, profiling tools. Best-documented |
+| 3 | Practical Usability | 6/10 | Not drop-in. Review/audit framework, not a generator |
+| 4 | Engine Coverage | 9/10 | Outstanding mobile GPU coverage: Mali, Adreno, PowerVR, Apple. TBDR explained |
+| 5 | Performance Awareness | 10/10 | TBDR, instruction limits, precision, overdraw, bandwidth, profiling — all covered |
+| 6 | Pitfall Handling | 9/10 | 8 hard rules (discard, branching, loops, precision, texture limits) |
+| 7 | Example Completeness | 3/10 | Small snippets for precision and vertex/fragment tradeoffs. No complete shader |
+| 8 | Originality | 8/10 | Genuinely unique depth on mobile GPU architecture |
+
+**Wins:**
+- Mobile GPU architecture mastery — TBDR explanation alone is worth the skill
+- Actionable optimization rules — 8 hard constraints checkable mechanically
+- "Never use discard on PowerVR" — front-and-center, one of the most important mobile rules
+
+**Misses:**
+- Cannot author shaders — optimizes but doesn't create
+- No boilerplate or templates — zero shader scaffolding
+- No dissolve-specific guidance
+
+---
+
+## 9. shader-glsl (skill-marketplace) — 71/100
+
+**Source:** Skill marketplace discovery
+**Installed:** `~/.code_puppy/skills/shader-glsl/`
+**Size:** ~2.6KB SKILL.md + glsl-cookbook reference
+
+Complete GLSL fragment shader skill for web. Includes noise/fbm building blocks, SDF library, dissolve recipe, and a standalone HTML output contract with seek/freeze harness.
+
+| # | Attribute | Score | Notes |
+|---|---|---|---|
+| 1 | Code Correctness | 8/10 | Solid GLSL. Glow technique combines from smoothstep + fwidth. No syntax traps |
+| 2 | Documentation Quality | 9/10 | Every concept has inline code. Quick-reference table. Clear hierarchy |
+| 3 | Practical Usability | 9/10 | Standalone HTML deliverable. Open in browser, done |
+| 4 | Engine Coverage | 8/10 | Three.js, WebGL1/2, GLSL ES 1.00/3.00. Web-only |
+| 5 | Performance Awareness | 8/10 | Dedicated mobile section: precision, pixel ratio, loop bounds |
+| 6 | Pitfall Handling | 7/10 | Black canvas, NaN blowout, banding covered. Some portability gaps |
+| 7 | Example Completeness | 9/10 | Noise, fbm, SDF, dissolve, glitch, Three.js wiring, seek harness |
+| 8 | Originality | 7/10 | Standalone HTML + seek/freeze harness is distinctive |
+
+**Wins:**
+- Dissolve recipe is explicit and copy-paste ready
+- Standalone HTML output contract — most practical deliverable format
+- Complete building block library — hash, noise, fbm, SDF, domain warping
+
+**Misses:**
+- Glow aesthetic not covered (color choice, bloom compositing, multiple layers)
+- No post-processing pipeline implementation
+- Web-only scope
+
+---
+
+## 10-17. Round 14 Lower-Tier Skills (Summaries)
+
+### hlsl-shader-skill (69/100)
+5-path classification system for UE HLSL is brilliant. Recipe library includes dissolve explicitly. Heavy external dependency (recipes in references). UE-only scope.
+
+### web-shaders (68/100)
+Best platform matrix and pitfall coverage. "Ask before writing" philosophy prevents wrong-target code. But no technique recipes — you still write shader logic yourself.
+
+### shader-artist / generative-art-pack (65/100)
+Direct dissolve coverage ("dissolve/burn with edge glow" in toolkit). Output format guarantees shader + wiring + explanation. Brutally brief at 728 tokens — reads like a spec, not a guide.
+
+### shaderbase-skills (57/100)
+Modular GLSL toolkit with 7 sub-skills. All building blocks present (noise, smoothstep, glow formula, palettes). No composition guide — Lego bricks without instructions.
+
+### shader-graph-best-practices (46/100)
+Unity Shader Graph node guidance, not code. Mobile perf expert (node budgets, precision, expensive node table). Can't produce compilable shader code.
+
+### replicate-shader (42/100)
+Novel shader reverse-engineering from websites. Rigorous 5-phase methodology. Requires a URL, not a text brief. Wrong tool for "write me a shader."
+
+### builtin-to-urp (42/100)
+Built-in→URP migration specialist. Vertex stream analysis is unique. Requires source shader file. Korean documentation limits accessibility.
+
+### shadertoy-to-flutter (38/100)
+Brilliant converter with SkSL restriction awareness. "Change only what Flutter forces you to change" principle. Cannot author shaders from scratch — needs Shadertoy source.
+
+---
+
 ## Methodology Notes
 
+### Round 1 Methodology
 - All 6 skills were tested on the same brief: "Write a dissolve shader with a glowing edge effect"
 - Each sub-agent read its skill guidance and generated shader code + documentation
 - Scoring was calibrated against the explicit guidance in each skill
@@ -206,9 +371,16 @@ Functional VEX skill for Houdini. Covers multiple contexts (Point/Prim/Detail/Ve
 - Engine-specific skills (godot-shaders, td-glsl, hou-vex) score well on their respective engines but zero elsewhere
 - Only 1 of 6 skills includes automated checking (ue-hlsl-materials has `check_hlsl.py`)
 
+### Round 14 Methodology
+- 12 additional skills tested (9 already installed + 3 newly discovered)
+- Evaluated via static analysis of SKILL.md content — what would each skill produce for the brief?
+- Some skills (replicate-shader, builtin-to-urp, shadertoy-to-flutter) are converters/specialists that fundamentally can't respond to text briefs — they scored lower as a result
+- Scores for 4 skills were originally out of 80 (awwwards-motion, urp-hlsl-templates, mobile-shader-optimization, shader-artist) — normalized to /100 by multiplying by 1.25
+- Combined rankings merge both rounds with slight normalization for inter-round consistency
+
 ## Discovery Notes
 
-**Sources searched:**
+### Round 1 Sources
 - GitHub repository search (30+ keyword combinations)
 - GitHub code search (`filename:SKILL.md shader hlsl glsl`)
 - [ue-houdini-skills-collection](https://github.com/18163623522/ue-houdini-skills-collection) — curated 59-repo index
@@ -217,6 +389,34 @@ Functional VEX skill for Houdini. Covers multiple contexts (Point/Prim/Detail/Ve
 - npm skill registries (vercel-labs/skills, claude-skills-library)
 - DuckDuckGo web search
 
-**Key finding:** Shader writing skills are scarce compared to UX/frontend skills. Only 6 dedicated shader skills found across the entire GitHub + npm ecosystem. The UE HLSL skill is an outlier in quality — most others are brief outlines rather than deep guides.
+**Key finding R1:** Shader writing skills are scarce compared to UX/frontend skills. Only 6 dedicated shader skills found across the entire GitHub + npm ecosystem. The UE HLSL skill is an outlier in quality — most others are brief outlines rather than deep guides.
 
-**Gap identified:** No dedicated GLSL fragment shader skill for general-purpose web (WebGL/ShaderToy). The closest is `shader-programming` (cross-engine) and `td-glsl` (TouchDesigner-specific). A "ShaderToy/WebGL GLSL" skill would fill a significant gap.
+### Round 14 Sources
+- Helios agent web search for "shader skill claude", "shader skill cursor", "shader skill copilot"
+- GitHub API search for `filename:SKILL.md shader`
+- 22 new shader-related skills discovered, 12 evaluated
+- New sources: [otcombo/replicate-shader](https://github.com/otcombo/replicate-shader), [18163623522/ue-shader-skills](https://github.com/18163623522/ue-shader-skills), [geuneda/builtin-to-urp](https://github.com/geuneda/builtin-to-urp), [iart-ai/webgl-animation-skills](https://github.com/iart-ai/webgl-animation-skills), [FlutterFlow/shadertoy_to_flutter_skill](https://github.com/FlutterFlow/shadertoy_to_flutter_skill), [Codeptor/ascii-dither-shader](https://github.com/Codeptor/ascii-dither-shader)
+
+**Key finding R14:** Many "shader skills" are actually converters (shadertoy→flutter, builtin→urp) or specialists (reverse-engineering, node optimization) rather than general-purpose shader authors. Only ~50% of discovered skills can actually produce shader code from a text brief.
+
+**New gap identified:** No dedicated GLSL fragment shader skill for general-purpose web (WebGL/ShaderToy) that also produces standalone HTML. The closest is `shader-glsl` and `shaderbase-skills` — both good but neither is complete.
+
+**Category map of all 17 skills tested:**
+- **Game Engine (5):** ue-hlsl-materials, shader-programming, godot-shaders, td-glsl, hou-vex
+- **Web/Creative (4):** awwwards-motion, shader-glsl, web-shaders, shader-artist
+- **Unity URP (3):** urp-hlsl-templates, mobile-shader-optimization, shader-graph-best-practices
+- **HLSL/Unreal (2):** hlsl-shader-skill, (ue-hlsl-materials overlaps)
+- **Converter/Specialist (3):** replicate-shader, builtin-to-urp, shadertoy-to-flutter
+- **Toolkit/Library (1):** shaderbase-skills
+
+**Final recommendation for a complete shader skill portfolio:**
+1. **ue-hlsl-materials** — Unreal Engine (authoring)
+2. **shader-programming** — Cross-engine fundamentals
+3. **awwwards-motion** — Creative web (GLSL + R3F + post-processing)
+4. **urp-hlsl-templates** — Unity URP (authoring)
+5. **mobile-shader-optimization** — Unity mobile (optimization, pair with #4)
+6. **godot-shaders** — Godot (authoring)
+7. **shader-glsl** — General web GLSL (authoring, standalone HTML)
+8. **web-shaders** — Platform consultation + debugging
+9. **replicate-shader** — When you have a reference URL
+10. **builtin-to-urp** — When migrating projects
