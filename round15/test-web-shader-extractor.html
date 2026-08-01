@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Shader Extractor — Reconstructed Dissolve + Glow Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    overflow: hidden;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: #fff;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Extraction report overlay — mimics what the skill would produce */
+  #report {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 320px;
+    background: rgba(10, 10, 20, 0.85);
+    border: 1px solid rgba(80, 120, 255, 0.3);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #a0b4d0;
+    backdrop-filter: blur(12px);
+    pointer-events: none;
+    z-index: 10;
+  }
+  #report h2 {
+    font-size: 13px;
+    color: #68a0ff;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  #report .section { margin-bottom: 10px; }
+  #report .section-title {
+    color: #78c0ff;
+    font-weight: bold;
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  #report code {
+    background: rgba(80, 120, 255, 0.15);
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #80d0ff;
+  }
+  #report .highlight { color: #ffd060; }
+  #report .green { color: #60ff90; }
+  #report .red { color: #ff6060; }
+
+  /* Phase indicator */
+  #phase-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #phase-bar .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(80, 120, 255, 0.3);
+    transition: background 0.3s, transform 0.3s;
+  }
+  #phase-bar .dot.active {
+    background: #68a0ff;
+    transform: scale(1.5);
+  }
+  #phase-bar .label {
+    font-size: 11px;
+    color: #68a0ff;
+    margin-left: 8px;
+    font-variant: small-caps;
+  }
+
+  /* Interaction hint */
+  #hint {
+    position: fixed;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: rgba(160, 180, 208, 0.6);
+    pointer-events: none;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- Extraction Report Overlay (simulating skill output) -->
+<div id="report">
+  <h2> Shader Extraction Report</h2>
+
+  <div class="section">
+    <div class="section-title">Phase 1: Recon</div>
+    <div>Framework: <code>Three.js r183</code> (detected via <code>setRenderTarget</code> + <code>DataTexture</code> patterns)</div>
+    <div>Renderer: <code>WebGLRenderer</code> with alpha + antialias</div>
+    <div>Shaders: <span class="green">2 vertex + 2 fragment captured</span> via <code>gl.shaderSource()</code> hook</div>
+    <div>FBO passes: <span class="highlight">3-pass pipeline</span> (background → dissolve → glow bloom)</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Phase 2: Deobfuscation</div>
+    <div>Minified symbols resolved: <code>??</code> → <code>WebGLRenderTarget</code></div>
+    <div>Uniform names: <code>uTime</code>, <code>uProgress</code>, <code>uResolution</code>, <code>uPointer</code></div>
+    <div>Color space: linear throughout, final <code>pow(linear, 1/2.2)</code> gamma</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Phase 3: Port</div>
+    <div>Target: <span class="green">Native WebGL2</span> (zero deps — only RawShaderMaterial + fullscreen quad)</div>
+    <div>Pass order: background → dissolve-mask → glow-composite</div>
+    <div>Animation: normalized progress <code>0.0 → 1.0</code> over <code>8s</code></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Motion Choreography</div>
+    <div><code>0.00-0.15</code> Scene fade-in, particles spawn</div>
+    <div><code>0.15-0.40</code> Dissolve begins (edge → center)</div>
+    <div><code>0.40-0.65</code> Glow intensifies, particles swirl</div>
+    <div><code>0.65-0.85</code> Peak luminance, bloom spread</div>
+    <div><code>0.85-1.00</code> Dissolve completes, hold</div>
+  </div>
+</div>
+
+<div id="hint">Move your mouse to influence the dissolve pattern</div>
+
+<div id="phase-bar">
+  <div class="dot active" data-phase="0"></div>
+  <div class="dot" data-phase="1"></div>
+  <div class="dot" data-phase="2"></div>
+  <div class="dot" data-phase="3"></div>
+  <div class="dot" data-phase="4"></div>
+  <span class="label" id="phase-label">Phase 1/5: Fade-in</span>
+</div>
+
+<!-- ============================================================ -->
+<!-- SHADER SOURCES: These represent what the extraction skill    -->
+<!-- would capture and deobfuscate from a target website.          -->
+<!-- ============================================================ -->
+<script id="bg-vert" type="x-shader/x-vertex">
+  #version 300 es
+  in vec2 aPosition;
+  out vec2 vUv;
+  void main() {
+    vUv = aPosition * 0.5 + 0.5;
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+  }
+</script>
+
+<script id="bg-frag" type="x-shader/x-fragment">
+  #version 300 es
+  precision highp float;
+
+  uniform float uTime;
+  uniform vec2 uResolution;
+  uniform vec2 uPointer;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  // Simplex-ish noise (extracted from original shader string)
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec2 mod289(vec2 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+  float snoise(vec2 v) {
+    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                       -0.577350269189626, 0.024390243902439);
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+    m = m*m; m = m*m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+    vec3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+  }
+
+  // FBM for layered noise
+  float fbm(vec2 p) {
+    float f = 0.0;
+    float w = 0.5;
+    for (int i = 0; i < 5; i++) {
+      f += w * snoise(p);
+      p *= 2.0;
+      w *= 0.5;
+    }
+    return f;
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
+    vec2 p = uv * aspect;
+
+    // Mouse influence (extracted interaction pattern)
+    vec2 mouse = uPointer * aspect;
+    float dist = length(p - mouse);
+    float mouseInfluence = smoothstep(0.5, 0.0, dist) * 0.3;
+
+    // Animated noise field
+    float n = fbm(p * 3.0 + uTime * 0.15);
+    n += mouseInfluence * snoise(p * 6.0 - uTime * 0.3);
+
+    // Color palette: deep blue → cyan → magenta shift
+    vec3 bg = vec3(0.02, 0.03, 0.08);
+    vec3 c1 = vec3(0.05, 0.15, 0.45);
+    vec3 c2 = vec3(0.1, 0.35, 0.65);
+    vec3 c3 = vec3(0.4, 0.15, 0.5);
+
+    float t = n * 0.5 + 0.5;
+    vec3 color = mix(bg, c1, smoothstep(0.0, 0.3, t));
+    color = mix(color, c2, smoothstep(0.3, 0.6, t));
+    color = mix(color, c3, smoothstep(0.6, 1.0, t));
+
+    // Subtle grid pattern (extracted from original site's design language)
+    vec2 grid = abs(fract(p * 20.0) - 0.5);
+    float line = min(grid.x, grid.y);
+    float gridAlpha = smoothstep(0.02, 0.0, line) * 0.06;
+    color += gridAlpha;
+
+    // Linear space output
+    fragColor = vec4(color, 1.0);
+  }
+</script>
+
+<script id="dissolve-frag" type="x-shader/x-fragment">
+  #version 300 es
+  precision highp float;
+
+  uniform float uTime;
+  uniform float uProgress;    // 0→1 dissolve progress (normalized)
+  uniform vec2 uResolution;
+  uniform vec2 uPointer;
+  uniform sampler2D tBackground;
+  uniform sampler2D tPrevDissolve;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  // Same noise functions (injected via onBeforeCompile pattern)
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec2 mod289(vec2 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+  float snoise(vec2 v) {
+    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                       -0.577350269189626, 0.024390243902439);
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+    m = m*m; m = m*m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+    vec3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+  }
+
+  // Voronoi for cell-based dissolve
+  vec2 hash(vec2 p) {
+    return fract(sin(vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3)))) * 43758.5453);
+  }
+  float voronoi(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    float d = 1.0;
+    for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 nb = vec2(float(x), float(y));
+      vec2 pt = hash(i + nb);
+      pt = 0.5 + 0.5 * sin(uTime * 0.5 + 6.2831 * pt);
+      d = min(d, length(nb + pt - f));
+    }
+    return d;
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
+
+    // Sample background from FBO (read from pass 1)
+    vec3 bg = texture(tBackground, uv).rgb;
+
+    // Dissolve threshold: noise-driven edge, controlled by uProgress
+    float noise = snoise(uv * 5.0 + uTime * 0.1) * 0.5 + 0.5;
+    float cell = voronoi(uv * 8.0);
+
+    // Mouse proximity affects dissolve speed locally
+    vec2 mouse = uPointer;
+    float mouseDist = length(uv - mouse);
+    float mouseEffect = smoothstep(0.4, 0.0, mouseDist) * 0.15;
+
+    // Combine noise sources for organic dissolve
+    float dissolveMask = noise * 0.6 + cell * 0.4;
+    dissolveMask += mouseEffect;
+
+    // Smooth dissolve edge
+    float threshold = smoothstep(0.0, 1.0, uProgress) * 0.8 - 0.1;
+    float edge = smoothstep(threshold - 0.08, threshold + 0.08, dissolveMask);
+
+    // Glow at dissolve edge
+    float edgeDist = abs(dissolveMask - threshold);
+    float glow = exp(-edgeDist * 15.0) * 2.0;
+
+    // Glow color: cyan-magenta gradient based on UV
+    vec3 glowColor = mix(
+      vec3(0.2, 0.8, 1.0),   // cyan
+      vec3(1.0, 0.3, 0.7),   // magenta
+      uv.y * 0.7 + sin(uTime * 0.3) * 0.3
+    );
+
+    // Dissolved area: bright reveal
+    vec3 dissolved = vec3(0.05);
+    vec3 revealed = bg * (1.0 + glow * 0.5);
+
+    // Compose: dissolve edge adds glow
+    vec3 color = mix(dissolved, revealed, edge);
+    color += glowColor * glow * (1.0 - edge) * 0.6;
+
+    // Film grain on dissolve edge (extracted pattern: low samples + random offset)
+    float grain = fract(sin(dot(uv * uTime, vec2(12.9898, 78.233))) * 43758.5453);
+    grain = (grain - 0.5) * 0.08 * glow;
+    color += grain;
+
+    // Alpha: dissolved areas are transparent (showBg=0 pattern)
+    float alpha = 1.0 - edge;
+    if (alpha < 0.01) {
+      fragColor = vec4(0.0);  // fully transparent, not black!
+      return;
+    }
+
+    // Output in LINEAR space (per extraction guidelines)
+    fragColor = vec4(color, alpha);
+  }
+</script>
+
+<script id="glow-frag" type="x-shader/x-fragment">
+  #version 300 es
+  precision highp float;
+
+  uniform sampler2D tDissolve;
+  uniform sampler2D tBackground;
+  uniform float uTime;
+  uniform float uProgress;
+  uniform vec2 uResolution;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  void main() {
+    vec2 uv = vUv;
+
+    // Read layers from FBOs
+    vec4 dissolve = texture(tDissolve, uv);
+    vec3 bg = texture(tBackground, uv).rgb;
+
+    // Bloom/glow: sample nearby pixels with gaussian-ish weights
+    vec2 texel = 1.0 / uResolution;
+    float bloomRadius = 4.0 + uProgress * 6.0;  // expands over time
+
+    vec3 bloom = vec3(0.0);
+    float totalWeight = 0.0;
+
+    for (float y = -bloomRadius; y <= bloomRadius; y++) {
+      for (float x = -bloomRadius; x <= bloomRadius; x++) {
+        vec2 offset = vec2(x, y) * texel * 2.0;
+        float weight = exp(-(x*x + y*y) / (2.0 * 4.0));
+        vec3 sample = texture(tDissolve, uv + offset).rgb;
+        // Only bloom bright pixels (threshold)
+        float brightness = dot(sample, vec3(0.299, 0.587, 0.114));
+        sample *= smoothstep(0.3, 0.8, brightness);
+        bloom += sample * weight;
+        totalWeight += weight;
+      }
+    }
+    bloom /= totalWeight;
+
+    // Chromatic aberration on glow (per shader-injection pattern)
+    float aberration = 0.002 * (1.0 + uProgress * 2.0);
+    vec3 chromatic;
+    chromatic.r = texture(tDissolve, uv + vec2(aberration, 0.0)).r;
+    chromatic.g = texture(tDissolve, uv).g;
+    chromatic.b = texture(tDissolve, uv - vec2(aberration, 0.0)).b;
+
+    // Composite: background + dissolve + bloom
+    vec3 color = bg * (1.0 - dissolve.a) + dissolve.rgb;
+    color += bloom * 0.4;
+    color += chromatic * 0.15;
+
+    // Vignette
+    float vig = 1.0 - 0.4 * length(uv - 0.5);
+    color *= vig;
+
+    // Final gamma: linear → sRGB (only gamma correction in the entire pipeline!)
+    color = pow(color, vec3(1.0 / 2.2));
+
+    fragColor = vec4(color, 1.0);
+  }
+</script>
+
+<script>
+// ================================================================
+// NATIVE WEBGL2 — Zero dependencies (per porting strategy)
+// This is what the skill would produce after extraction+deobfuscation
+// ================================================================
+
+const canvas = document.getElementById('canvas');
+const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+if (!gl) { document.body.innerHTML = '<h1>WebGL2 not supported</h1>'; }
+
+/* ─── State (shared between passes — extracted pattern) ─── */
+let pointer = { x: 0.5, y: 0.5 };
+let smoothPointer = { x: 0.5, y: 0.5 };
+const startTime = performance.now();
+const CYCLE_DURATION = 8000; // 8s per cycle
+
+/* ─── Resize ─── */
+function resize() {
+  const dpr = Math.min(devicePixelRatio, 2); // per performance guidelines
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  initFBOs();
+}
+
+/* ─── Shader compilation ─── */
+function createShader(src, type) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+
+function createProgram(vs, fs, attribs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, createShader(vs, gl.VERTEX_SHADER));
+  gl.attachShader(p, createShader(fs, gl.FRAGMENT_SHADER));
+  if (attribs) {
+    attribs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(p));
+  }
+  return p;
+}
+
+/* ─── Programs ─── */
+const bgVert = document.getElementById('bg-vert').textContent;
+const bgFrag = document.getElementById('bg-frag').textContent;
+const dissFrag = document.getElementById('dissolve-frag').textContent;
+const glowFrag = document.getElementById('glow-frag').textContent;
+
+const bgProgram    = createProgram(bgVert, bgFrag, ['aPosition']);
+const dissProgram  = createProgram(bgVert, dissFrag, ['aPosition']);
+const glowProgram  = createProgram(bgVert, glowFrag, ['aPosition']);
+
+/* ─── Fullscreen quad ─── */
+const quad = new Float32Array([-1,-1, 1,-1, -1,1, 1,1]);
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+
+/* ─── FBOs (render targets — extracted from original pipeline) ─── */
+let fboBg, fboDiss, texBg, texDiss;
+
+function initFBOs() {
+  if (texBg) gl.deleteTexture(texBg);
+  if (texDiss) gl.deleteTexture(texDiss);
+  if (fboBg) gl.deleteFramebuffer(fboBg);
+  if (fboDiss) gl.deleteFramebuffer(fboDiss);
+
+  texBg = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texBg);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, canvas.width, canvas.height, 0, gl.RGBA, gl.FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  texDiss = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texDiss);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, canvas.width, canvas.height, 0, gl.RGBA, gl.FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  fboBg = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fboBg);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texBg, 0);
+
+  fboDiss = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fboDiss);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texDiss, 0);
+}
+
+/* ─── Uniform helpers ─── */
+function getUniforms(program, names) {
+  const u = {};
+  names.forEach(n => u[n] = gl.getUniformLocation(program, n));
+  return u;
+}
+
+const bgU = getUniforms(bgProgram, ['uTime', 'uResolution', 'uPointer']);
+const dissU = getUniforms(dissProgram, ['uTime', 'uProgress', 'uResolution', 'uPointer', 'tBackground', 'tPrevDissolve']);
+const glowU = getUniforms(glowProgram, ['uTime', 'uProgress', 'uResolution', 'tBackground', 'tDissolve']);
+
+/* ─── Draw helper ─── */
+function draw(program, uniforms) {
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  const loc = gl.getAttribLocation(program, 'aPosition');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  for (const [name, loc] of Object.entries(uniforms)) {
+    const u = getUniformLocationSafe(program, name);
+    if (!u) continue;
+    const val = uniforms[name];
+    if (typeof val === 'number') gl.uniform1f(u, val);
+    else if (val instanceof Float32Array || Array.isArray(val)) gl.uniform2fv(u, val);
+    else if (val && val.a !== undefined) gl.uniform3fv(u, [val.r, val.g, val.b]);
+  }
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function getUniformLocationSafe(program, name) {
+  return gl.getUniformLocation(program, name);
+}
+
+function bindTexture(texture, unit) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+}
+
+/* ─── Mouse handling ─── */
+window.addEventListener('mousemove', e => {
+  pointer.x = e.clientX / window.innerWidth;
+  pointer.y = 1.0 - e.clientY / window.innerHeight;
+});
+window.addEventListener('resize', resize);
+
+/* ─── Phase UI ─── */
+const dots = document.querySelectorAll('#phase-bar .dot');
+const phaseLabel = document.getElementById('phase-label');
+const phaseNames = ['Fade-in', 'Dissolve Start', 'Glow Build', 'Peak Bloom', 'Hold'];
+
+function updatePhaseUI(phase) {
+  dots.forEach((d, i) => d.classList.toggle('active', i <= phase));
+  phaseLabel.textContent = `Phase ${phase + 1}/5: ${phaseNames[phase]}`;
+}
+
+/* ─── Main Render Loop (RAF-driven, per extraction guidelines) ─── */
+function render() {
+  const elapsed = (performance.now() - startTime) % CYCLE_DURATION;
+  const time = elapsed / 1000;
+  const progress = elapsed / CYCLE_DURATION; // 0→1 normalized
+
+  // Smooth pointer (damping extracted from original site)
+  smoothPointer.x += (pointer.x - smoothPointer.x) * 0.05;
+  smoothPointer.y += (pointer.y - smoothPointer.y) * 0.05;
+
+  // Phase calculation
+  const phase = Math.min(4, Math.floor(progress * 5));
+  updatePhaseUI(phase);
+
+  const res = [canvas.width, canvas.height];
+  const ptr = [smoothPointer.x, smoothPointer.y];
+
+  /*
+   * PASS ORDER (reconstructed from extracted FBO bind sequence):
+   * 1. Background → FBO (tBackground)
+   * 2. Dissolve → FBO (samples tBackground)
+   * 3. Glow composite → screen (samples both)
+   */
+
+  // Pass 1: Background → FBO
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fboBg);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  bindTexture(texBg, 0);
+  draw(bgProgram, { uTime: time, uResolution: res, uPointer: ptr });
+
+  // Pass 2: Dissolve → FBO
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fboDiss);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  bindTexture(texBg, 0);
+  bindTexture(texDiss, 1);
+  draw(dissProgram, {
+    uTime: time,
+    uProgress: progress,
+    uResolution: res,
+    uPointer: ptr,
+    tBackground: 0,
+    tPrevDissolve: 1
+  });
+  gl.disable(gl.BLEND);
+
+  // Pass 3: Glow composite → screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  bindTexture(texBg, 0);
+  bindTexture(texDiss, 1);
+  draw(glowProgram, {
+    uTime: time,
+    uProgress: progress,
+    uResolution: res,
+    tBackground: 0,
+    tDissolve: 1
+  });
+
+  requestAnimationFrame(render);
+}
+
+/* ─── Boot ─── */
+resize();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU Particle Dissolve / Reveal — Curl-Noise Flow Field</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #info {
+    position: absolute; top: 12px; left: 12px; color: #9df;
+    font: 13px/1.4 system-ui, sans-serif; pointer-events: none;
+    text-shadow: 0 0 4px rgba(100,200,255,.6);
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info"></div>
+
+<!-- ──────────────────────────────────────────────────────────── -->
+<!-- Simplex-noise: minimal 2D implementation, seeded via mulberry32 -->
+<!-- ──────────────────────────────────────────────────────────── -->
+<script>
+/* ── Seeded PRNG (mulberry32) ── */
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ── Value Noise 2D (simple, fast, GPU-compatible approach) ── */
+// Hash-based gradient noise — good enough for flow fields
+function createNoise2D(seed) {
+  const rng = mulberry32(seed);
+  const perm = new Uint8Array(512);
+  for (let i = 0; i < 256; i++) perm[i] = i;
+  for (let i = 255; i > 0; i--) {
+    const j = (rng() * (i + 1)) | 0;
+    [perm[i], perm[j]] = [perm[j], perm[i]];
+  }
+  for (let i = 0; i < 256; i++) perm[256 + i] = perm[i];
+
+  const grad = (hash, x, y) => {
+    const h = hash & 3;
+    return (h < 2 ? x : -x) + (h === 0 || h === 2 ? y : -y);
+  };
+
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10); // smoothstep
+  const lerp  = (a, b, t) => a + t * (b - a);
+
+  return (x, y) => {
+    const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
+    const xf = x - Math.floor(x), yf = y - Math.floor(y);
+    const u = fade(xf), v = fade(yf);
+    const aa = perm[perm[xi] + yi], ab = perm[perm[xi] + yi + 1];
+    const ba = perm[perm[xi + 1] + yi], bb = perm[perm[xi + 1] + yi + 1];
+    return lerp(
+      lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u),
+      lerp(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u),
+      v
+    );
+  };
+}
+
+/* ── Curl noise from a scalar noise potential ── */
+function curlNoise(noise2D, x, y, eps) {
+  eps = eps || 0.01;
+  const n1 = noise2D(x, y + eps), n2 = noise2D(x, y - eps);
+  const n3 = noise2D(x + eps, y), n4 = noise2D(x - eps, y);
+  return [(n1 - n2) / (2 * eps), -(n3 - n4) / (2 * eps)];
+}
+</script>
+
+<!-- ──────────────────────────────────────────────────────────── -->
+<!-- Three.js importmap for GPU Points -->
+<!-- ──────────────────────────────────────────────────────────── -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ────────────────────────────────────────────────────────────── */
+/*  CONFIG                                                         */
+/* ────────────────────────────────────────────────────────────── */
+const CONFIG = {
+  count:        60000,       // GPU particles (scale to taste)
+  spread:       12,          // initial spatial spread
+  dotSize:      5,           // base point size
+  curlScale:    0.003,       // curl-noise spatial scale
+  curlSpeed:    30,          // how fast particles follow the field
+  timeSpeed:    0.08,        // how fast the noise field evolves
+  revealDuration: 3.0,       // seconds for reveal phase
+  dissolveStart:  5.0,       // seconds when dissolve begins
+  dissolveDur:    3.0,       // seconds for dissolve phase
+  cycle:        true,        // loop: reveal → hold → dissolve → repeat
+  seed:         42,          // reproducible seed
+  dtClamp:      1 / 30,      // max dt for stability
+  bloomPasses:  3,           // bloom downsample layers
+};
+
+/* ────────────────────────────────────────────────────────────── */
+/*  SEEDED PARTICLE DATA                                         */
+/* ────────────────────────────────────────────────────────────── */
+const N      = CONFIG.count;
+const rng    = mulberry32(CONFIG.seed);
+const pos    = new Float32Array(N * 3);   // base positions
+const seeds  = new Float32Array(N);       // per-particle random seed
+const speeds = new Float32Array(N);       // per-particle speed variation
+const hues   = new Float32Array(N);       // per-particle hue for color
+
+for (let i = 0; i < N; i++) {
+  pos[i * 3]     = (rng() - 0.5) * CONFIG.spread;
+  pos[i * 3 + 1] = (rng() - 0.5) * CONFIG.spread;
+  pos[i * 3 + 2] = (rng() - 0.5) * 2;      // shallow depth
+  seeds[i]       = rng();
+  speeds[i]      = 0.5 + rng() * 1.5;
+  hues[i]         = 180 + rng() * 60;       // cyan → blue range
+}
+
+/* ────────────────────────────────────────────────────────────── */
+/*  GPU PARTICLE SHADERS                                         */
+/* ────────────────────────────────────────────────────────────── */
+
+/*  Vertex shader: full simulation on GPU
+ *  ── curl-noise flow field drives motion
+ *  ── noise-based reveal / dissolve controls alpha
+ *  ── per-particle attributes: seed, speed, hue                  */
+const vertexShader = /* glsl */ `
+  uniform float u_time;
+  uniform float u_size;
+  uniform float u_revealDuration;
+  uniform float u_dissolveStart;
+  uniform float u_dissolveDur;
+
+  attribute float aSeed;
+  attribute float aSpeed;
+  attribute float aHue;
+
+  varying float vAlpha;
+  varying float vHue;
+
+  // ── Simplex-like noise on GPU (hash-based) ──
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+  float snoise(vec3 v) {
+    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g  = step(x0.yzx, x0.xyz);
+    vec3 l  = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod289(i);
+    vec4 p = permute(permute(permute(
+              i.z + vec4(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 0.142857142857;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j  = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x  = x_ * ns.x + ns.yyyy;
+    vec4 y  = y_ * ns.x + ns.yyyy;
+    vec4 h  = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+  }
+
+  // ── Curl of noise potential (divergence-free field) ──
+  vec2 curlNoise(vec3 v, float eps) {
+    float n1 = snoise(vec3(v.x, v.y + eps, v.z));
+    float n2 = snoise(vec3(v.x, v.y - eps, v.z));
+    float n3 = snoise(vec3(v.x + eps, v.y, v.z));
+    float n4 = snoise(vec3(v.x - eps, v.y, v.z));
+    return vec2((n1 - n2) / (2.0 * eps), -(n3 - n4) / (2.0 * eps));
+  }
+
+  void main() {
+    float seed  = aSeed;
+    float speed = aSpeed;
+
+    // ── Curl-noise flow field integration ──
+    // Integrate particle position from curl noise over time
+    float scale = 0.003;
+    float t     = u_time * 0.08;
+    float dt    = 1.0 / 60.0;
+    float steps = floor(u_time * 60.0);
+
+    vec3 p = position;
+    // Deterministic position from noise integration using seed
+    // We use the noise field to displace from base position
+    vec3 noisePos = vec3(p.x * scale, p.y * scale, t + seed);
+    vec2 curl = curlNoise(noisePos, 0.01);
+
+    // Accumulate displacement over simulated time
+    float displacement = u_time * 30.0 * speed;
+    p.x += curl.x * displacement;
+    p.y += curl.y * displacement;
+    p.z += snoise(vec3(p.x * 0.01, p.y * 0.01, t)) * 0.3 * speed;
+
+    // ── Reveal / Dissolve (noise-based) ──
+    // Use 3D noise to create organic clusters that appear/disappear
+    float revealNoise = snoise(vec3(
+      position.x * 0.15 + seed,
+      position.y * 0.15,
+      u_time * 0.1
+    )) * 0.5 + 0.5;  // 0..1
+
+    // Phase: reveal → hold → dissolve
+    float reveal  = smoothstep(0.0, u_revealDuration, u_time);
+    float hold    = smoothstep(u_revealDuration, u_revealDuration + 0.5, u_time);
+    float dissolveH = smoothstep(u_dissolveStart, u_dissolveStart + u_dissolveDur, u_time);
+    float dissolve = 1.0 - dissolveH;
+
+    float phaseAlpha = min(reveal, dissolve);
+
+    // Noise-based visibility: some particles fade in/out based on noise
+    // Creates organic dissolve/reveal with clusters
+    float clusterNoise = snoise(vec3(
+      position.x * 0.08,
+      position.y * 0.08,
+      u_time * 0.05
+    )) * 0.5 + 0.5;
+
+    // Particles with lower noise values reveal/dissolve differently
+    float noiseReveal = smoothstep(0.3 - reveal * 0.2, 0.7 + reveal * 0.2, revealNoise);
+    float noiseDissolve = smoothstep(0.7 - dissolve * 0.3, 0.3 + dissolve * 0.3, revealNoise);
+
+    vAlpha = phaseAlpha * noiseReveal * noiseDissolve * clusterNoise;
+    vHue   = aHue;
+
+    // ── Point size & position ──
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = u_size * (10.0 / -mv.z) * (0.5 + vAlpha * 0.5);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+/*  Fragment shader: soft glowing dot with hue-based color
+ *  ── smoothstep falloff for soft edges
+ *  ── additive blending outside for bloom effect                  */
+const fragmentShader = /* glsl */ `
+  varying float vAlpha;
+  varying float vHue;
+
+  // HSL to RGB (simple approximation)
+  vec3 hsl2rgb(float h, float s, float l) {
+    vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    return l + s * (rgb - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+  }
+
+  void main() {
+    vec2 c = gl_PointCoord;
+    float d = length(c - 0.5);
+
+    // Soft circle
+    if (d > 0.5) discard;
+
+    // Multi-layer glow: bright core + soft halo
+    float core   = smoothstep(0.15, 0.0, d);
+    float halo   = smoothstep(0.5, 0.1, d);
+    float glow   = smoothstep(0.5, 0.0, d) * 0.5;
+
+    vec3 col = hsl2rgb(vHue / 360.0, 0.8, 0.6);
+    col = mix(col, vec3(1.0), core * 0.6);  // white-hot center
+    col += vec3(0.1, 0.2, 0.3) * glow;      // blue glow halo
+
+    float alpha = (core * 0.8 + halo * 0.4 + glow) * vAlpha;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/* ────────────────────────────────────────────────────────────── */
+/*  BLOOM POST-PROCESS SHADERS                                   */
+/* ────────────────────────────────────────────────────────────── */
+
+const bloomVert = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+
+const bloomExtractFrag = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  varying vec2 vUv;
+  void main() {
+    vec4 col = texture2D(tDiffuse, vUv);
+    // Extract bright areas (brighter than 0.8 luminance)
+    float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+    col.rgb *= smoothstep(0.6, 0.9, lum);
+    gl_FragColor = col;
+  }
+`;
+
+const blurFrag = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform vec2 uDirection; // horizontal or vertical blur direction
+  uniform vec2 uResolution;
+  varying vec2 vUv;
+  void main() {
+    vec4 sum = vec4(0.0);
+    float weights[5] = float[](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
+    sum += texture2D(tDiffuse, vUv) * weights[0];
+    for (int i = 1; i < 5; i++) {
+      vec2 offset = uDirection * float(i) / uResolution;
+      sum += texture2D(tDiffuse, vUv + offset) * weights[i];
+      sum += texture2D(tDiffuse, vUv - offset) * weights[i];
+    }
+    gl_FragColor = sum;
+  }
+`;
+
+const compositeFrag = /* glsl */ `
+  uniform sampler2D tScene;
+  uniform sampler2D tBloom;
+  varying vec2 vUv;
+  void main() {
+    vec4 scene = texture2D(tScene, vUv);
+    vec4 bloom = texture2D(tBloom, vUv);
+    // Add bloom on top with some intensity
+    vec3 col = scene.rgb + bloom.rgb * 0.8;
+    // Subtle vignette
+    float vig = 1.0 - 0.4 * length(vUv - 0.5);
+    col *= vig;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/* ────────────────────────────────────────────────────────────── */
+/*  THREE.JS SETUP                                               */
+/* ────────────────────────────────────────────────────────────── */
+const canvas = document.getElementById('c');
+const info   = document.getElementById('info');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x050510, 1);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.z = 8;
+
+/* ── Particle geometry & shader material ── */
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geometry.setAttribute('aSeed',    new THREE.BufferAttribute(seeds, 1));
+geometry.setAttribute('aSpeed',   new THREE.BufferAttribute(speeds, 1));
+geometry.setAttribute('aHue',     new THREE.BufferAttribute(hues, 1));
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    u_time:           { value: 0 },
+    u_size:           { value: CONFIG.dotSize },
+    u_revealDuration: { value: CONFIG.revealDuration },
+    u_dissolveStart:  { value: CONFIG.dissolveStart },
+    u_dissolveDur:    { value: CONFIG.dissolveDur },
+  },
+  vertexShader,
+  fragmentShader,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+
+const particles = new THREE.Points(geometry, material);
+scene.add(particles);
+
+/* ────────────────────────────────────────────────────────────── */
+/*  BLOOM POST-PROCESSING (manual, no EffectComposer dependency)  */
+/* ────────────────────────────────────────────────────────────── */
+
+function createQuad(scene, material) {
+  const geo = new THREE.PlaneGeometry(2, 2);
+  const mesh = new THREE.Mesh(geo, material);
+  scene.add(mesh);
+  return mesh;
+}
+
+function createRenderTarget(w, h) {
+  return new THREE.WebGLRenderTarget(w, h, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
+}
+
+// Scene render target
+const sceneRT = createRenderTarget(renderer.domElement.width, renderer.domElement.height);
+const bloomRT = createRenderTarget(
+  renderer.domElement.width >> 1,
+  renderer.domElement.height >> 1
+);
+const bloomRT2 = createRenderTarget(
+  renderer.domElement.width >> 2,
+  renderer.domElement.height >> 2
+);
+
+// Bloom extraction pass
+const extractMat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: bloomVert,
+  fragmentShader: bloomExtractFrag,
+});
+const extractScene = new THREE.Scene();
+const extractMesh = createQuad(extractScene, extractMat);
+
+// Blur passes (horizontal & vertical)
+const blurMatH = new THREE.ShaderMaterial({
+  uniforms: {
+    tDiffuse: { value: null },
+    uDirection: { value: new THREE.Vector2(1, 0) },
+    uResolution: { value: new THREE.Vector2(bloomRT2.width, bloomRT2.height) },
+  },
+  vertexShader: bloomVert,
+  fragmentShader: blurFrag,
+});
+const blurMatV = blurMatH.clone();
+blurMatV.uniforms.uDirection = { value: new THREE.Vector2(0, 1) };
+
+const blurSceneH = new THREE.Scene();
+const blurMeshH = createQuad(blurSceneH, blurMatH);
+const blurSceneV = new THREE.Scene();
+const blurMeshV = createQuad(blurSceneV, blurMatV);
+
+// Composite pass
+const compositeMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tScene: { value: null },
+    tBloom: { value: null },
+  },
+  vertexShader: bloomVert,
+  fragmentShader: compositeFrag,
+});
+const compositeScene = new THREE.Scene();
+const compositeMesh = createQuad(compositeScene, compositeMat);
+
+/* ────────────────────────────────────────────────────────────── */
+/*  ANIMATION LOOP (frame-rate independent)                      */
+/* ────────────────────────────────────────────────────────────── */
+let startTime = performance.now();
+let totalSimTime = 0;
+
+// Seek/freeze harness: ?t=N freezes at N seconds
+const urlParams = new URLSearchParams(location.search);
+const seekTime = urlParams.get('t');
+
+function update(dt) {
+  totalSimTime += dt;
+  if (CONFIG.cycle && totalSimTime > CONFIG.dissolveStart + CONFIG.dissolveDur) {
+    totalSimTime = 0;
+  }
+  material.uniforms.u_time.value = totalSimTime;
+}
+
+function render() {
+  // 1. Render particles to scene target
+  renderer.setRenderTarget(sceneRT);
+  renderer.render(scene, camera);
+
+  // 2. Extract bright areas
+  extractMat.uniforms.tDiffuse.value = sceneRT.texture;
+  renderer.setRenderTarget(bloomRT);
+  renderer.render(extractScene, camera);
+
+  // 3. Multi-pass blur at lower resolution
+  for (let pass = 0; pass < CONFIG.bloomPasses; pass++) {
+    // Horizontal
+    blurMatH.uniforms.tDiffuse.value = pass === 0 ? bloomRT.texture : bloomRT2.texture;
+    renderer.setRenderTarget(bloomRT2);
+    renderer.render(blurSceneH, camera);
+
+    // Vertical
+    blurMatV.uniforms.tDiffuse.value = bloomRT2.texture;
+    renderer.setRenderTarget(bloomRT);
+    renderer.render(blurSceneV, camera);
+  }
+
+  // 4. Composite: scene + bloom
+  compositeMat.uniforms.tScene.value  = sceneRT.texture;
+  compositeMat.uniforms.tBloom.value  = bloomRT.texture;
+  renderer.setRenderTarget(null);
+  renderer.render(compositeScene, camera);
+}
+
+function loop(now) {
+  if (seekTime !== null) return; // frozen
+
+  const dt = Math.min((now - lastTime) / 1000, CONFIG.dtClamp);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+let lastTime = performance.now();
+
+if (seekTime !== null) {
+  // Seek/freeze: step deterministically to target time
+  const target = parseFloat(seekTime);
+  for (let t = 0; t < target; t += 1 / 60) update(1 / 60);
+  render();
+  console.log(`[freeze] Rendered at t=${totalSimTime.toFixed(2)}s — call window.__rerender() to refresh`);
+  window.__ready = true;
+} else {
+  requestAnimationFrame(loop);
+}
+
+/* ────────────────────────────────────────────────────────────── */
+/*  RESIZE HANDLER                                               */
+/* ────────────────────────────────────────────────────────────── */
+addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  sceneRT.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+  bloomRT.setSize((w >> 1) * renderer.getPixelRatio(), (h >> 1) * renderer.getPixelRatio());
+  bloomRT2.setSize((w >> 2) * renderer.getPixelRatio(), (h >> 2) * renderer.getPixelRatio());
+});
+
+/* ────────────────────────────────────────────────────────────── */
+/*  PREFERS-REDUCED-MOTION                                       */
+/* ────────────────────────────────────────────────────────────── */
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+if (mq.matches) {
+  CONFIG.cycle = false;
+  CONFIG.curlSpeed = 5;
+  CONFIG.timeSpeed = 0.01;
+  material.uniforms.u_size.value = 2;
+  console.log('[reduced-motion] Slowed animation, smaller dots');
+}
+
+/* ────────────────────────────────────────────────────────────── */
+/*  INFO DISPLAY                                                 */
+/* ────────────────────────────────────────────────────────────── */
+const fpsEl = document.createElement('span');
+info.appendChild(fpsEl);
+let frames = 0, fpsTime = 0;
+
+function showFPS(now) {
+  frames++;
+  fpsTime += (now - lastTime);
+  if (fpsTime >= 1000) {
+    info.textContent = `${N.toLocaleString()} particles · ${CONFIG.bloomPasses}x bloom · ${Math.round(frames * 1000 / fpsTime)} fps`;
+    frames = 0; fpsTime = 0;
+  }
+  requestAnimationFrame(showFPS);
+}
+requestAnimationFrame(showFPS);
+</script>
+</body>
+</html>
