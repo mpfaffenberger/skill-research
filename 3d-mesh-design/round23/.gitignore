@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+take_screenshots.py
+desktop-screenshot.png
