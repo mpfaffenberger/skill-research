@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atmospheric Dissolve — WebGL2 GLSL ES 3.00</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* ═══════════════════════════════════════════════════════
+ *  Atmospheric Dissolve
+ *  raw WebGL2  ·  GLSL ES 3.00  ·  single-pass fragment
+ * ═══════════════════════════════════════════════════════ */
+
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
+if (!gl) {
+  document.body.innerHTML = "<p style='color:#fff;text-align:center;margin-top:40vh;font-family:system-ui'>WebGL2 required</p>";
+  throw "no webgl2";
+}
+
+/* ── vertex shader ─────────────────────────────────── */
+const VERT = `#version 300 es
+in  vec2 a_pos;
+out vec2 v_uv;
+void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+/* ── fragment shader ───────────────────────────────── */
+const FRAG = `#version 300 es
+precision highp float;
+
+in  vec2  v_uv;
+out vec4  fragColor;
+
+uniform float u_time;
+uniform vec2  u_res;
+
+// ══════════════════════════════════════════════════════
+//  Hash → value noise → FBM
+// ══════════════════════════════════════════════════════
+
+float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+// Smooth interpolated value noise
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    // Quintic interpolation (smoother than hermite)
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// Fractional Brownian Motion — stack octaves
+float fbm(vec2 p, int octaves) {
+    float val = 0.0;
+    float amp = 0.5;
+    float freq = 1.0;
+    for (int i = 0; i < octaves; i++) {
+        val += amp * noise(p * freq);
+        freq *= 2.0;
+        amp *= 0.5;
+    }
+    return val;
+}
+
+// Warped FBM for more organic shapes
+float warp(vec2 p, float t) {
+    float x = fbm(p + vec2(0.0, t * 0.05), 4);
+    float y = fbm(p + vec2(5.2, t * 0.03), 4);
+    return fbm(p + vec2(x, y) * 1.5 + t * 0.07, 5);
+}
+
+// ══════════════════════════════════════════════════════
+//  Background scene — procedural atmosphere
+// ══════════════════════════════════════════════════════
+
+vec3 bg(vec2 uv, float t) {
+    // Deep space gradient (top → bottom)
+    vec3 c = mix(vec3(0.02, 0.04, 0.1), vec3(0.05, 0.1, 0.22), uv.y);
+
+    // Nebula layer 1 — slow drift
+    float n1 = fbm(uv * 2.0 + vec2(t * 0.02, -t * 0.015), 5);
+    c += n1 * vec3(0.1, 0.03, 0.15);
+
+    // Nebula layer 2 — color shift
+    float n2 = fbm(uv * 3.0 + vec2(-t * 0.01, t * 0.02), 4);
+    c += n2 * vec3(0.05, 0.1, 0.08);
+
+    // Stars (tiny bright dots)
+    vec2 starUV = floor(uv * 300.0);
+    float star = hash(starUV);
+    star = smoothstep(0.985, 1.0, star);
+    float twinkle = 0.4 + 0.6 * sin(t * 1.5 + hash(starUV * 3.7) * 6.28);
+    c += star * vec3(0.6, 0.7, 1.0) * twinkle * 0.4;
+
+    // Subtle horizon glow
+    float horizon = exp(-pow((uv.y - 0.35) * 5.0, 2.0));
+    c += horizon * vec3(0.08, 0.04, 0.12);
+
+    return c;
+}
+
+// ══════════════════════════════════════════════════════
+//  Dissolve pattern
+// ══════════════════════════════════════════════════════
+
+float dissolve(vec2 uv, float t) {
+    // Primary organic pattern
+    float d = warp(uv * 4.0, t);
+    // Secondary faster layer for detail
+    d += fbm(uv * 10.0 + sin(t * 0.2) * 0.5, 3) * 0.15;
+    return d;
+}
+
+// ══════════════════════════════════════════════════════
+//  Film grain
+// ══════════════════════════════════════════════════════
+
+float grain(vec2 uv, float t) {
+    float g = hash(uv * u_res + fract(t * 60.0) * 1000.0);
+    return g;
+}
+
+// ══════════════════════════════════════════════════════
+//  Vignette
+// ══════════════════════════════════════════════════════
+
+float vignette(vec2 uv, float radius, float strength) {
+    float d = distance(uv, vec2(0.5));
+    return smoothstep(radius, radius * (1.0 - strength), d);
+}
+
+// ══════════════════════════════════════════════════════
+//  Main
+// ══════════════════════════════════════════════════════
+
+void main() {
+    vec2  uv  = v_uv;
+    float t   = u_time;
+
+    // ── Dissolve cycle (8 s loop, eased) ──────────────
+    float cycle = fract(t / 8.0);
+    // S-curve: starts slow, accelerates, slows at end
+    float threshold = cycle * cycle * (3.0 - 2.0 * cycle);
+    // Bias so there's a longer visible portion
+    threshold = pow(threshold, 0.7);
+
+    // ── Background ────────────────────────────────────
+    vec3 col = bg(uv, t);
+
+    // ── Dissolve mask ─────────────────────────────────
+    float d = dissolve(uv, t);
+
+    // Visible = noise above threshold
+    float visible = smoothstep(threshold - 0.01, threshold + 0.02, d);
+
+    // ── Edge detection ────────────────────────────────
+    float e = 0.04; // edge band width
+
+    // Inner glow (bright, tight)
+    float gInner = smoothstep(threshold - e * 0.5, threshold + e * 0.5, d);
+    float gOuter = smoothstep(threshold - e * 1.5, threshold + e * 0.3, d);
+    float edgeBand = (1.0 - gInner) * gOuter;
+
+    // Wider glow
+    float gWide1 = smoothstep(threshold - e * 0.3, threshold + e * 2.0, d);
+    float gWide2 = smoothstep(threshold - e * 2.5, threshold + e * 1.0, d);
+    float wideBand = (1.0 - gWide1) * gWide2;
+
+    // Extra-wide atmospheric bleed
+    float gAtmo1 = smoothstep(threshold - e * 1.0, threshold + e * 5.0, d);
+    float gAtmo2 = smoothstep(threshold - e * 5.5, threshold + e * 2.5, d);
+    float atmoBand = (1.0 - gAtmo1) * gAtmo2;
+
+    // ── Edge colors ───────────────────────────────────
+    // Shifting palette
+    float ps = sin(t * 0.25) * 0.5 + 0.5; // 0..1 palette shift
+    vec3 coreColor = vec3(1.0, 0.97, 0.92);
+    vec3 hueA = vec3(0.35, 0.2, 0.85);  // purple
+    vec3 hueB = vec3(0.95, 0.3, 0.15);   // orange
+    vec3 midColor  = mix(hueA, hueB, ps);
+    vec3 outerColor = mix(vec3(0.15, 0.08, 0.4), vec3(0.4, 0.1, 0.05), ps);
+
+    // Layer the glows
+    vec3 edgeGlow  = coreColor * edgeBand * 3.0;
+    vec3 midGlow   = midColor * wideBand * 1.8;
+    vec3 atmoGlow  = outerColor * atmoBand * 0.6;
+
+    // ── Foreground "object" being dissolved ───────────
+    // Procedural shape — layered noise as terrain/surface
+    float surf1 = fbm(uv * 6.0 + t * 0.03, 6);
+    float surf2 = fbm(uv * 8.0 - t * 0.05 + 10.0, 4);
+    float surface = surf1 * 0.7 + surf2 * 0.3;
+
+    vec3 surfColor = mix(
+        vec3(0.03, 0.06, 0.15),
+        vec3(0.12, 0.18, 0.35),
+        surface
+    );
+
+    // ── Combine layers ────────────────────────────────
+    // 1. Background (always visible, but darkens behind dissolve front)
+    col *= mix(1.0, 0.2, 1.0 - visible);
+
+    // 2. Foreground surface (visible where noise > threshold)
+    col = mix(col * 0.3 + vec3(0.01, 0.02, 0.04), surfColor, visible);
+
+    // 3. Edge glow (additive)
+    col += edgeGlow + midGlow + atmoGlow;
+
+    // 4. Floating particles near the edge
+    vec2 pUV = floor(uv * 60.0 + t);
+    float particle = hash(pUV);
+    particle = smoothstep(0.94, 1.0, particle);
+    float pFade = visible * (1.0 - visible) * 4.0; // peak at edge
+    col += particle * pFade * vec3(1.0, 0.85, 0.6) * 0.35;
+
+    // ── Film grain ────────────────────────────────────
+    float g = grain(uv, t) - 0.5;
+    col += g * 0.035;
+
+    // ── Vignette ──────────────────────────────────────
+    col *= vignette(uv, 0.72, 0.55);
+
+    // ── Tone mapping (Reinhard) & gamma ──────────────
+    col = col / (col + vec3(1.0));
+    col = pow(col, vec3(1.0 / 2.2));
+
+    fragColor = vec4(col, 1.0);
+}
+`;
+
+/* ═══════════════════════════════════════════════════════
+ *  WebGL2 bootstrap
+ * ═══════════════════════════════════════════════════════ */
+
+function compileShader(gl, type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error("[shader error]", gl.getShaderInfoLog(s));
+    gl.deleteShader(s);
+    return null;
+  }
+  return s;
+}
+
+function linkProgram(gl, vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, vs);
+  gl.attachShader(p, fs);
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    console.error("[link error]", gl.getProgramInfoLog(p));
+    return null;
+  }
+  return p;
+}
+
+const vs = compileShader(gl, gl.VERTEX_SHADER, VERT);
+const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG);
+const prog = linkProgram(gl, vs, fs);
+gl.useProgram(prog);
+
+// Full-screen quad (two triangles, −1..1)
+const quad = new Float32Array([
+  -1,-1,  1,-1,  -1, 1,
+  -1, 1,  1,-1,   1, 1,
+]);
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+
+const aPos = gl.getAttribLocation(prog, "a_pos");
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const uTime = gl.getUniformLocation(prog, "u_time");
+const uRes  = gl.getUniformLocation(prog, "u_res");
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width  = window.innerWidth  * dpr;
+  canvas.height = window.innerHeight * dpr;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.uniform2f(uRes, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const t0 = performance.now();
+(function frame() {
+  gl.uniform1f(uTime, (performance.now() - t0) / 1000);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

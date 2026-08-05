@@ -1,0 +1,409 @@
+<!-- 
+  Shader Gradient Background with Dissolve Edge Animation
+  Based on design-effects-skill v3.2 recommendations:
+  - waterPlane shader type, grain overlay, Otherworldly palette
+  - uSpeed: 0.3, uStrength: 3, uDensity: 1.2
+  - Colors: #B8C0FF, #E7D8FF, #1A0A1E with purple-blue-teal range
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shader Gradient — Dissolve Edge Animation</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0a0512;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  }
+
+  #shader-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  /* Grain overlay — per skill: grain="on" for texture */
+  #grain-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: overlay;
+    background-image: url('data:image/svg+xml,\
+      <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">\
+        <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch"/></filter>\
+        <rect width="100%" height="100%" filter="url(%23n)" opacity="0.4"/></svg>');
+    background-size: 200px 200px;
+    animation: grainShift 0.5s steps(1) infinite;
+  }
+
+  @keyframes grainShift {
+    0%   { transform: translate(0, 0); }
+    10%  { transform: translate(-5%, -5%); }
+    20%  { transform: translate(3%, -8%); }
+    30%  { transform: translate(-8%, 2%); }
+    40%  { transform: translate(6%, 5%); }
+    50%  { transform: translate(-3%, 8%); }
+    60%  { transform: translate(8%, -2%); }
+    70%  { transform: translate(-6%, 6%); }
+    80%  { transform: translate(2%, -6%); }
+    90%  { transform: translate(-4%, 4%); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Dissolve edge vignette */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 40%,
+      rgba(6, 2, 14, 0.4) 70%,
+      rgba(6, 2, 14, 0.85) 100%
+    );
+  }
+
+  /* Hero content overlay */
+  .hero-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    text-align: center;
+    color: #E7D8FF;
+    padding: 2rem;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(2.5rem, 7vw, 6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin-bottom: 0.5em;
+    background: linear-gradient(135deg, #B8C0FF 0%, #E7D8FF 40%, #7EB4FF 70%, #5EEAD4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: titleFloat 6s ease-in-out infinite;
+  }
+
+  @keyframes titleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+
+  .hero-content p {
+    font-size: clamp(0.9rem, 2vw, 1.25rem);
+    max-width: 480px;
+    line-height: 1.6;
+    opacity: 0.7;
+    font-weight: 300;
+  }
+
+  /* Mobile fallback — per skill: disable shader on small screens */
+  @media (max-width: 768px) {
+    #shader-canvas { display: none; }
+    body {
+      background: linear-gradient(160deg, #1A0A1E 0%, #0f1b3d 35%, #0a2a3a 65%, #061020 100%);
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="shader-canvas"></canvas>
+<div id="grain-overlay"></div>
+<div id="vignette"></div>
+
+<div class="hero-content">
+  <h1>Dissolve Edge</h1>
+  <p>A WebGL shader gradient background with animated noise-driven dissolve transitions — inspired by design-effects-skill v3.2.</p>
+</div>
+
+<script>
+// ─── WebGL Shader Gradient Background ───
+// Implements waterPlane-type shader with simplex noise,
+// dissolve edges, and grain per skill recommendations.
+
+const canvas = document.getElementById('shader-canvas');
+const gl = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
+
+if (!gl) {
+  // Fallback: show static gradient if WebGL unavailable
+  console.warn('WebGL not available, using CSS fallback');
+  canvas.style.display = 'none';
+  document.body.style.background = 'linear-gradient(160deg, #1A0A1E, #0f1b3d, #0a2a3a)';
+}
+
+// ─── Resize handler (pixelDensity: 1.5 per skill) ───
+const PIXEL_DENSITY = Math.min(window.devicePixelRatio, 1.5);
+
+function resize() {
+  canvas.width  = window.innerWidth  * PIXEL_DENSITY;
+  canvas.height = window.innerHeight * PIXEL_DENSITY;
+  if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ─── Shaders ───
+const vertSrc = `
+attribute vec2 a_position;
+void main() {
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+
+// Fragment shader: waterPlane-style gradient with dissolve/noisy edges
+// Skill params: uSpeed=0.3, uStrength=3, uDensity=1.2, grain=on
+const fragSrc = `
+precision highp float;
+
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform float u_speed;     // 0.3
+uniform float u_strength;  // 3.0
+uniform float u_density;   // 1.2
+
+// ─── Palette: Otherworldly / Dreamy Periwinkle (per skill) ───
+// color1: #B8C0FF  color2: #E7D8FF  color3: #1A0A1E
+// Extended with teal: #5EEAD4
+vec3 palette(float t) {
+  vec3 a = vec3(0.50, 0.50, 0.50);
+  vec3 b = vec3(0.50, 0.50, 0.50);
+  vec3 c = vec3(1.00, 1.00, 1.00);
+  // Cosine-gradient palette for rich colors
+  vec3 d = vec3(
+    0.28, 0.32, 0.68,  // purple
+    0.91, 0.85, 1.00,  // lavender
+    0.10, 0.04, 0.12,  // deep purple
+    0.37, 0.92, 0.83   // teal
+  );
+  // Reshape d for cosine palette
+  return a + b * cos(6.28318 * (c * t + vec3(0.0, 0.33, 0.67)));
+}
+
+// ─── Simplex-style 2D noise ───
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+float snoise(vec2 v) {
+  const vec4 C = vec4(
+    0.211324865405187,  // (3.0-sqrt(3.0))/6.0
+    0.366025403784439,  // 0.5*(sqrt(3.0)-1.0)
+   -0.577350269189626,  // -1.0 + 2.0 * C.x
+    0.024390243902439   // 1.0 / 41.0
+  );
+  vec2 i  = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod289(i);
+  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+  m = m * m;
+  m = m * m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+  vec3 g;
+  g.x  = a0.x  * x0.x  + h.x  * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+
+// ─── Fractal Brownian Motion (layered noise) ───
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amplitude = 0.5;
+  float frequency = 1.0;
+  for (int i = 0; i < 5; i++) {
+    value += amplitude * snoise(p * frequency);
+    p *= 2.0;
+    amplitude *= 0.5;
+    frequency *= 2.02;
+  }
+  return value;
+}
+
+// ─── Dissolve noise (edge animation) ───
+float dissolveNoise(vec2 uv, float t) {
+  float n1 = fbm(uv * 3.5 + t * 0.15);
+  float n2 = snoise(uv * 7.0 - t * 0.1 + vec2(0.13, 0.87));
+  float n3 = snoise(uv * 12.0 + t * 0.08 + vec2(0.51, 0.23));
+  
+  float dissolve = n1 + 0.5 * n2 + 0.25 * n3;
+  return dissolve;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_resolution;
+  vec2 p  = gl_FragCoord.xy / min(u_resolution.x, u_resolution.y);
+  
+  // Aspect correction
+  float aspect = u_resolution.x / u_resolution.y;
+  vec2 ap = gl_FragCoord.xy;
+  ap.x /= aspect;
+  ap /= max(u_resolution.x, u_resolution.y);
+  
+  float t = u_time * u_speed;
+  
+  // ─── Layer 1: Flowing gradient field ───
+  vec2 flowUV = p * u_density;
+  float nFlow1 = fbm(flowUV + t * 0.4 + vec2(0.0, 0.0));
+  float nFlow2 = fbm(flowUV + t * 0.25 + vec2(5.2, 1.3));
+  float nFlow3 = snoise(flowUV + t * 0.35 + vec2(2.7, 8.1));
+  
+  float flow = nFlow1 * 0.6 + nFlow2 * 0.3 + nFlow3 * 0.1;
+  
+  // ─── Layer 2: Color from flow field ───
+  float colorT = flow * 0.35 + 0.35 + sin(t * 0.2) * 0.08;
+  vec3 col = palette(clamp(colorT, 0.0, 1.0));
+  
+  // ─── Layer 3: Strength-based modulation (u_strength = 3) ───
+  float ripple = sin(flow * u_strength * 3.14159 + t) * 0.5 + 0.5;
+  col += ripple * vec3(0.08, 0.05, 0.12);
+  
+  // ─── Layer 4: Dissolve edge animation ───
+  float edgeDist = distance(uv, vec2(0.5)) * 1.8;
+  float dissEdge = dissolveNoise(uv, t);
+  
+  // Create the dissolve pattern at edges
+  float edgeDissolve = smoothstep(0.2, 0.8, 
+    edgeDist + dissEdge * 0.4 - sin(t * 0.5) * 0.1
+  );
+  
+  // Invert dissolve near edges for the "noisy boundary" look
+  vec3 edgeColor = mix(vec3(0.04, 0.02, 0.08), col, edgeDissolve);
+  
+  // ─── Layer 5: Secondary dissolve waves (organic movement) ───
+  float waveDissolve = snoise(p * 2.0 + t * 0.6) * 0.3;
+  waveDissolve += snoise(p * 4.0 - t * 0.4 + 10.0) * 0.15;
+  
+  float waveEdge = smoothstep(0.15, 0.65, 
+    abs(edgeDist - 0.4 + waveDissolve + sin(t * 0.3) * 0.15)
+  );
+  
+  // Blend dissolve layers
+  vec3 finalColor = mix(edgeColor, col, waveEdge * 0.7);
+  
+  // ─── Layer 6: Grain (per skill: grain="on") ───
+  float grain = fract(sin(dot(gl_FragCoord.xy + fract(u_time), 
+                  vec2(12.9898, 78.233))) * 43758.5453);
+  grain = (grain - 0.5) * 0.08;
+  finalColor += grain;
+  
+  // ─── Vignette darkening at corners ───
+  float vignette = 1.0 - smoothstep(0.3, 1.4, edgeDist);
+  vignette = mix(0.6, 1.0, vignette);
+  finalColor *= vignette;
+  
+  // ─── Brightness boost (per skill: brightness=1.2) ───
+  finalColor *= 1.2;
+  
+  // Subtle gamma for richer look
+  finalColor = pow(finalColor, vec3(0.92));
+  
+  gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), 1.0);
+}`;
+
+// ─── Compile & Link ───
+function createShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+const vert = createShader(gl, gl.VERTEX_SHADER, vertSrc);
+const frag = createShader(gl, gl.FRAGMENT_SHADER, fragSrc);
+
+if (!vert || !frag) {
+  console.error('Failed to compile shaders, falling back to CSS gradient');
+  canvas.style.display = 'none';
+  document.body.style.background = 'linear-gradient(160deg, #1A0A1E, #0f1b3d, #0a2a3a)';
+}
+
+const program = gl.createProgram();
+gl.attachShader(program, vert);
+gl.attachShader(program, frag);
+gl.linkProgram(program);
+
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+  console.error('Program link error:', gl.getProgramInfoLog(program));
+}
+
+gl.useProgram(program);
+
+// ─── Geometry: full-screen quad ───
+const positions = new Float32Array([-1,-1, 1,-1, -1,1, 1,1]);
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+const aPos = gl.getAttribLocation(program, 'a_position');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+// ─── Uniforms ───
+const uTime     = gl.getUniformLocation(program, 'u_time');
+const uRes      = gl.getUniformLocation(program, 'u_resolution');
+const uSpeed    = gl.getUniformLocation(program, 'u_speed');
+const uStrength = gl.getUniformLocation(program, 'u_strength');
+const uDensity  = gl.getUniformLocation(program, 'u_density');
+
+// Skill-recommended values
+gl.uniform1f(uSpeed, 0.3);
+gl.uniform1f(uStrength, 3.0);
+gl.uniform1f(uDensity, 1.2);
+
+// ─── Render Loop ───
+const startTime = performance.now();
+
+function render() {
+  const time = (performance.now() - startTime) * 0.001;
+  
+  gl.uniform1f(uTime, time);
+  gl.uniform2f(uRes, canvas.width, canvas.height);
+  
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  requestAnimationFrame(render);
+}
+
+requestAnimationFrame(render);
+
+// ─── Respect reduced motion preference (per skill accessibility rules) ───
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+prefersReduced.addEventListener('change', () => {
+  if (prefersReduced.matches) {
+    gl.uniform1f(uSpeed, 0.02); // Near-static
+    canvas.style.opacity = '0.6';
+  } else {
+    gl.uniform1f(uSpeed, 0.3);
+    canvas.style.opacity = '1';
+  }
+});
+</script>
+</body>
+</html>

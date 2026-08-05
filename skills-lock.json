@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "skills": {
+    "blender": {
+      "source": "LevyBytes/AI-SKILL-blender",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "601704158a370956475decd71d64f3425936bd5036723c58d260da62360a0af8"
+    },
+    "blender-add-on-engineer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/blender-add-on-engineer/SKILL.md",
+      "computedHash": "384117ae563b7b2bd431e152d81fc257472eeba58610f0db519dc9a72b7503de"
+    },
+    "design-effects-skill": {
+      "source": "bilioveloso/design-effects-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "b8023f78975215395e8bc0711288e18b41a7f4443d5e482257758544e5fbb353"
+    },
+    "game-audio-engineer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/game-audio-engineer/SKILL.md",
+      "computedHash": "48375f6d5913cad863bf624988f0662d7e13a3342b2c123b4ea4b8880e3af58c"
+    },
+    "game-designer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/game-designer/SKILL.md",
+      "computedHash": "942c5ebda7baef8c0fb83be84c422edffd3446916cb5936902e9fbcce481998e"
+    },
+    "game-monetization-designer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/game-monetization-designer/SKILL.md",
+      "computedHash": "d6786d793fe719c5115fe0a63b6d29d4266fb01709849c794b150161fde5c649"
+    },
+    "godot-gameplay-scripter": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/godot-gameplay-scripter/SKILL.md",
+      "computedHash": "f9185c2c556e7a2ddea2b343cb5900c51978fd4f3229c531bdf4d1f745a12504"
+    },
+    "godot-multiplayer-engineer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/godot-multiplayer-engineer/SKILL.md",
+      "computedHash": "d838125dae7439be2f3122b55339640549e9a4e2da7feadd0a8c89ef33d83b21"
+    },
+    "godot-shader-developer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/godot-shader-developer/SKILL.md",
+      "computedHash": "6a7fd49590848796a6ab48823d841022420e42c043b84d14010e1094d8cfd9b6"
+    },
+    "lens-studio-assets-and-fbx": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-assets-and-fbx/SKILL.md",
+      "computedHash": "be2bfc7b00aae8ce31ab0396a7bc8217ee786e558dab3839ddf7e2836637b0a3"
+    },
+    "lens-studio-custom-shaders": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-custom-shaders/SKILL.md",
+      "computedHash": "469d1e5bc1fb433381faf54a7d8a92b35191eb0f7ee4a3194254074683681823"
+    },
+    "lens-studio-mcp-editing": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-mcp-editing/SKILL.md",
+      "computedHash": "7a90ed5acffbd7f79ff056e088f1c15f00ec4973cc2ce582f48d649fa06491ba"
+    },
+    "lens-studio-networking": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-networking/SKILL.md",
+      "computedHash": "f1479f8edf075fbcb261edd5b8dc499a4774e48c2630324ea4d95c39945441a1"
+    },
+    "lens-studio-preview-verify": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-preview-verify/SKILL.md",
+      "computedHash": "f2bef755965786b2d657b30c4b074d928920083c19ff8f6a880b88c8fef1761a"
+    },
+    "lens-studio-sik-interactivity": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-sik-interactivity/SKILL.md",
+      "computedHash": "4e86f2e7fdf89cb34b2d41cd598982a093aca9971e37091b7f5b44f7414ff611"
+    },
+    "lens-studio-ui-building": {
+      "source": "zajalist/zajal-skills",
+      "sourceType": "github",
+      "skillPath": "skills/lens-studio-ui-building/SKILL.md",
+      "computedHash": "b97c8ba356de65ded9f616ff8a92c074b809440432d18944a80154b047ede5c5"
+    },
+    "level-designer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/level-designer/SKILL.md",
+      "computedHash": "1006ae4914e61445a62774023c5d5d7e87771074ad94e36041f988d20e63b612"
+    },
+    "narrative-designer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/narrative-designer/SKILL.md",
+      "computedHash": "6e9155f422cc636cc9bd2ed3b7905a472e89c0dbff50def3d4f68e21aa6e3854"
+    },
+    "playtest-feedback-analyzer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/playtest-feedback-analyzer/SKILL.md",
+      "computedHash": "bfdcbad5dba541625dbd1ceaea34336d52abb871021a247d694ecabfdbd3fb4b"
+    },
+    "roblox-avatar-creator": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-avatar-creator/SKILL.md",
+      "computedHash": "ac7aec4c1433096c2c233b695c052c4432a54b4bb203f8fe52e94a8d11a8b381"
+    },
+    "roblox-experience-designer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-experience-designer/SKILL.md",
+      "computedHash": "60d88b02566e280cae45dae06ef255b47e8b1fc017015b50559d69f807143b0f"
+    },
+    "roblox-systems-scripter": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-systems-scripter/SKILL.md",
+      "computedHash": "29d5d041124cabee915acb316dc31a54356547d4a8aeec4041402c779aa02d0f"
+    },
+    "technical-artist": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/technical-artist/SKILL.md",
+      "computedHash": "9352240e51055b96716934c020ce4995d9279c742f087e0880733ab5c61fd3e7"
+    },
+    "unity-architect": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unity-architect/SKILL.md",
+      "computedHash": "30e6c09b85859261d52ba6698d7a731d80040206d24105fc3939f2ea26c1bab0"
+    },
+    "unity-editor-tool-developer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unity-editor-tool-developer/SKILL.md",
+      "computedHash": "d564a9377efd75b71bc68f5ff2732aaf1f76c011d401950284a0be738fb7caa7"
+    },
+    "unity-multiplayer-engineer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unity-multiplayer-engineer/SKILL.md",
+      "computedHash": "6252bff41dcf7355637e75cce5f7980b148c357e5cbf89aa5ec4d0b56044d235"
+    },
+    "unity-shader-graph-artist": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unity-shader-graph-artist/SKILL.md",
+      "computedHash": "cd6643bb8dfcc1eac5003900af03bece45cf3f823e435ab309b5c0fb7fffbf47"
+    },
+    "unreal-multiplayer-architect": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unreal-multiplayer-architect/SKILL.md",
+      "computedHash": "225804ac4de9a293b3352311a303913d35b5ae3ace76521b251f843a29ea9643"
+    },
+    "unreal-systems-engineer": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unreal-systems-engineer/SKILL.md",
+      "computedHash": "1e8ec75494f5682e315bed04b1b93879f560360728234e74846cbeecbb839a3f"
+    },
+    "unreal-technical-artist": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unreal-technical-artist/SKILL.md",
+      "computedHash": "1f175a79297818c9f1f74669d389b25fbe057e02ded816ce97936bd637add024"
+    },
+    "unreal-world-builder": {
+      "source": "prvthmpcypher/skills-gamedev",
+      "sourceType": "github",
+      "skillPath": "skills/unreal-world-builder/SKILL.md",
+      "computedHash": "720a320822b5090d0984aaca9810f784805fbb605a8db981cd073bcba91d58da"
+    }
+  }
+}
