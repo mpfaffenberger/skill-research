@@ -1,8 +1,32 @@
 # 3D Mesh Generation Skill Rankings
 
 **Task:** Generate 3D video game meshes using open-weight AI models
+**Date:** Round 24 — August 2026 (GPT-5.6-luna vision + improved procedural pipeline)
+**Method:** GPT-5.6-luna vision analysis -> detailed geometric specs -> trimesh procedural generation -> PBR GLB export
+
+## Round 24 — GPT-5.6-luna Vision Upgrade + New SOTA Research
+
+| Rank | Skill | Score | Verdict |
+|---|---|---|---|
+| 1 | **GPT-5.6-luna + Procedural** R24 | **7.5/10** | +1.0 over R23! 89% more detail, intakes, panel lines |
+| 2 | **TRELLIS.2** R24 research | **8.5/10** | Best SOTA quality, MIT license, PBR materials |
+| 3 | **SPAR3D** R24 research | **8.0/10** | Sub-second UV-unwrapped textured mesh |
+
+### GPT-5.6-luna + Procedural (7.5/10) - R24 Upgrade
+
+**What changed:** Switched vision model from GPT-4o to GPT-5.6-luna. Much more detailed hull analysis, intake detection, panel line data, and wing geometry.
+
+**Stats:**
+- Vertices: 2,297 (+89% over R23)
+- Faces: 4,504 (+92% over R23)
+- GLB: 89.6 KB (+87% over R23)
+- New features: Intakes, panel line data, detailed wing geometry
+
+---
+
+**Task:** Generate 3D video game meshes using open-weight AI models
 **Date:** Round 23 — August 2025 (AI-driven procedural pipeline — FIRST real mesh from hellcat.jpg)
-**Method:** GPT-4o vision analysis → procedural trimesh geometry → vertex-color texturing → pyrender offscreen screenshot
+**Method:** GPT-4o vision analysis -> procedural trimesh geometry -> vertex-color texturing -> pyrender offscreen screenshot
 
 ## Round 23 — AI-Driven Procedural Mesh Generation
 
