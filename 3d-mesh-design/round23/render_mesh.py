@@ -17,15 +17,8 @@ def render_mesh(mesh, width=1440, height=900, bg_color=(10, 10, 30)):
     Returns:
         numpy array of shape (height, width, 3) with uint8 RGB values
     """
-    # Brighten vertex colors for better visibility
+    # Use colors as-is - no gamma boost
     bright_mesh = mesh.copy()
-    vc = bright_mesh.visual.vertex_colors.copy()
-    rgb = vc[:, :3].astype(np.float32)
-    rgb = np.power(rgb / 255.0, 1 / 2.2)  # gamma to linear
-    rgb = rgb * 2.5 + 0.3  # boost brightness
-    rgb = np.clip(rgb, 0, 1)
-    rgb = (np.power(rgb, 2.2) * 255).astype(np.uint8)
-    bright_mesh.visual.vertex_colors = np.column_stack([rgb, vc[:, 3]])
 
     # Scene setup
     scene = pyrender.Scene(bg_color=np.array(bg_color) / 255.0)
